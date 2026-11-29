@@ -21,16 +21,16 @@
 #pageAngela .ag-wash{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,244,247,.28),rgba(255,244,247,0) 30%,rgba(249,227,234,0) 62%,rgba(243,207,219,.42));z-index:3;pointer-events:none}
 #pageAngela .ag-vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 55%,rgba(190,120,145,.14));z-index:3;pointer-events:none}
 #pageAngela .ag-hearts{position:absolute;inset:0;z-index:4;pointer-events:none}
-#pageAngela .ag-head{position:absolute;top:0;left:0;right:0;z-index:5;text-align:center;padding-top:calc(14px + env(safe-area-inset-top));padding-left:16px;padding-right:96px;pointer-events:none}
+#pageAngela .ag-head{position:absolute;top:0;left:0;right:0;z-index:5;text-align:center;padding-top:calc(10px + env(safe-area-inset-top));padding-left:16px;padding-right:96px;pointer-events:none}
 #pageAngela .ag-kick{font-family:Verdana,sans-serif;font-size:9.5px;letter-spacing:.26em;color:#fff;text-transform:uppercase;text-shadow:0 1px 6px rgba(120,40,70,.5)}
-#pageAngela .ag-head h1{font-family:'Brush Script MT','Segoe Script',cursive;font-weight:400;font-size:38px;color:#fff;margin-top:1px;text-shadow:0 2px 14px rgba(120,40,70,.55)}
+#pageAngela .ag-head h1{font-family:'Brush Script MT','Segoe Script',cursive;font-weight:400;font-size:38px;color:#fff;margin:1px 0 0;text-shadow:0 2px 14px rgba(120,40,70,.55)}
 #pageAngela .ag-sub{font-style:italic;font-size:13.5px;color:#fff;margin-top:0;text-shadow:0 1px 8px rgba(120,40,70,.55)}
 #pageAngela .ag-test{font-family:Verdana,sans-serif;font-size:9px;letter-spacing:.2em;color:#fff;margin-top:3px;text-transform:uppercase;text-shadow:0 1px 6px rgba(120,40,70,.5)}
 #pageAngela .ag-mute{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:9;border:1px solid rgba(255,255,255,.65);background:rgba(255,248,250,.85);color:#a63d5f;font-family:Verdana,sans-serif;font-size:10px;letter-spacing:.12em;padding:8px 11px;border-radius:999px;cursor:pointer}
-#pageAngela .ag-bubble{position:absolute;left:50%;bottom:136px;transform:translateX(-50%) translateY(8px);pointer-events:none;width:min(84vw,320px);background:#fffdf7;color:#7c4356;font-size:16.5px;line-height:1.45;font-style:italic;text-align:center;padding:13px 17px 14px;border-radius:20px;box-shadow:0 10px 26px rgba(160,90,115,.22);opacity:0;transition:opacity .35s,transform .35s;z-index:8}
+#pageAngela .ag-bubble{position:absolute;left:50%;top:calc(128px + env(safe-area-inset-top));transform:translateX(-50%) translateY(8px);pointer-events:none;width:min(84vw,320px);background:#fffdf7;color:#7c4356;font-size:16.5px;line-height:1.45;font-style:italic;text-align:center;padding:13px 17px 14px;border-radius:20px;box-shadow:0 10px 26px rgba(160,90,115,.22);opacity:0;transition:opacity .35s,transform .35s;z-index:8}
 #pageAngela .ag-bubble.show{opacity:1;transform:translateX(-50%) translateY(0)}
 #pageAngela .ag-bubble::after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:10px solid transparent;border-top-color:#fffdf7;border-bottom:0}
-#pageAngela .ag-typing{position:absolute;left:50%;bottom:136px;transform:translateX(-50%);width:min(84vw,320px);text-align:center;z-index:8;pointer-events:none;display:none}
+#pageAngela .ag-typing{position:absolute;left:50%;top:calc(128px + env(safe-area-inset-top));transform:translateX(-50%);width:min(84vw,320px);text-align:center;z-index:8;pointer-events:none;display:none}
 #pageAngela .ag-typing.show{display:block}
 #pageAngela .ag-typing span{display:inline-block;background:#fffdf7;color:#a06a7c;font-style:italic;font-size:14px;padding:9px 16px;border-radius:999px;box-shadow:0 8px 20px rgba(160,90,115,.18)}
 #pageAngela .ag-typing i{display:inline-block;width:5px;height:5px;border-radius:50%;background:#e2709a;margin-left:3px;animation:agDot 1s ease-in-out infinite}
