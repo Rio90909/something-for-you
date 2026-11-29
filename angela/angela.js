@@ -56,6 +56,7 @@ var VID={
 var STILL=BASE+"angela-pic-sitting-cut-slim.png";
 var FALLBACK="Mew! My words got a little tangled just now \u2014 can you say that again, please?";
 var GREETING="Hello! It\u2019s me \u2014 Angela! I jumped out of my gift box just for you. Shall we talk?";
+var PRIZE_GREETING="Hello! I\u2019m Angela \u2014 your special prize!";
 var TEST=!!window.__ANGELA_TEST;
 
 var page=document.getElementById("pageAngela");
@@ -243,16 +244,18 @@ document.addEventListener("visibilitychange", function(){
 });
 function greet(){
   if(greeted) return; greeted=true;
+  var text=GREETING;
+  if(window.__angelaPrize){ text=PRIZE_GREETING; window.__angelaPrize=false; }
   playStage("waving");                    /* she waves her hello, then back to idle */
-  if(audioUnlocked){ speak(GREETING); }
+  if(audioUnlocked){ speak(text); }
   else{
-    bubble.textContent=GREETING; bubble.classList.add("show");
-    window.__angelaPendingGreet=true;     /* spoken on the first tap, once audio is unlocked */
+    bubble.textContent=text; bubble.classList.add("show");
+    window.__angelaPendingGreet=true; window.__angelaPendingText=text;     /* spoken on the first tap, once audio is unlocked */
   }
 }
 function unlockAudio(){
   if(audioUnlocked) return; audioUnlocked=true;
-  if(window.__angelaPendingGreet){ window.__angelaPendingGreet=false; speak(GREETING); }
+  if(window.__angelaPendingGreet){ window.__angelaPendingGreet=false; speak(window.__angelaPendingText||GREETING); window.__angelaPendingText=""; }
 }
 
 /* ---------- chat: Vercel (primary) + Cloudflare Worker (backup) + memory ---------- */
@@ -320,7 +323,7 @@ function enter(){
   hearts.start();
 }
 function exit(){
-  window.__angelaOn=false;
+  window.__angelaOn=false; window.__angelaPrize=false;
   stopSpeech();
   if(vid){ try{ vid.pause(); }catch(e){} }
   hearts.stop();

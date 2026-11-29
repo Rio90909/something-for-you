@@ -495,6 +495,13 @@
   #page14 .e14from{position:relative;z-index:2;margin-top:1.6dvh;font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:#774628;opacity:0;transition:opacity .8s ease}
   #page14 .e14from.show{opacity:1}
   #page14 .e14from b{color:#8f3550;font-weight:500}
+  #page14 .e14prize{position:relative;z-index:2;margin-top:1.8dvh;width:100%;box-sizing:border-box;background:#fff8f3;border:2px solid #d4af37;border-radius:14px;padding:13px 13px 11px;box-shadow:0 10px 26px rgba(0,0,0,.18);text-align:center;opacity:0;transform:translateY(10px);transition:opacity .8s ease,transform .8s ease;pointer-events:none}
+  #page14 .e14prize.show{opacity:1;transform:none;pointer-events:auto}
+  #page14 .e14prize p{font-family:Georgia,serif;font-size:13.5px;color:#774628;line-height:1.55;margin:0 0 11px}
+  #page14 .e14prize p b{color:#c22447}
+  #page14 #e14prizeBtn{display:block;width:100%;box-sizing:border-box;border:none;border-radius:999px;padding:13px 16px;cursor:pointer;font-family:'Jost',Verdana,sans-serif;font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:linear-gradient(180deg,#e0508a,#c22447);box-shadow:0 6px 16px rgba(194,36,71,.4)}
+  #page14 #e14prizeBtn:active{transform:scale(.97)}
+  #page14 .e14closeLink{margin-top:11px;background:none;border:none;cursor:pointer;font-family:Georgia,serif;font-style:italic;font-size:12.5px;color:#a06a52;text-decoration:underline}
   #page14 .e14hint{position:absolute;bottom:9.5dvh;left:0;right:0;z-index:4;text-align:center;font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:#8f3550;opacity:.85;transition:opacity .25s ease}
   #page14 .e14hint.hide{opacity:0}
   #page14 .e14hint span{display:inline-block;animation:e14hintBreathe 2.2s ease-in-out infinite}
@@ -834,6 +841,11 @@
       <p class="e14thanks2" id="e14thanks2"></p>
       <p class="e14theend" id="e14theend"></p>
       <p class="e14from" id="e14from"></p>
+      <div class="e14prize" id="e14prize">
+        <p>The book is over&hellip; but wait &mdash; <b>your special prize is waiting</b>, like a gift. Would you like to see it?</p>
+        <button id="e14prizeBtn" type="button">See my special prize &rarr;</button>
+        <button class="e14closeLink" id="e14closeBtn" type="button">Close the book</button>
+      </div>
     </div>
     <p class="e14hint" id="e14hint"><span id="e14hinttxt"></span></p>
     <div class="pagenum">&middot; 9 &middot;</div>
@@ -1958,6 +1970,7 @@
         glowEl=$("e14heartglow"), goldHeartEl=$("e14heartgold"), scaleEl=$("e14heartscale"),
         thanksEl=$("e14thanks"), thanks2El=$("e14thanks2"), theendEl=$("e14theend"), fromEl=$("e14from"),
         hintEl=$("e14hint"), hintTxt=$("e14hinttxt");
+    var prizeEl=$("e14prize"), prizeBtn=$("e14prizeBtn"), closeBtn=$("e14closeBtn"), prizeShown=false;
     chapEl.textContent = COPY.chapterLabel;
     l0.textContent = COPY.line0;
     l1.textContent = COPY.line1;
@@ -2402,7 +2415,7 @@
       if (!liveNow) return;
       if (e.target.closest && e.target.closest('button')) return;
       if (wasDrag14(e)) return;
-      if (phase==='end'){ tapClose(); return; }
+      if (phase==='end'){ if (prizeShown) return; tapClose(); return; }
       if (done || phase!=='taps') return;
       step++;
       if (step<=3){ lines[step].classList.add('show'); }
@@ -2466,6 +2479,15 @@
     window.addEventListener('pointercancel', endHold);
     heartwrap.addEventListener('pointerleave', endHold);
 
+    prizeBtn.addEventListener('click', function(){
+      if (!liveNow || phase!=='end') return;
+      window.__angelaPrize=true;   /* Angela greets as the special prize */
+      document.getElementById('nextBtn14').click();
+    });
+    closeBtn.addEventListener('click', function(){
+      if (!liveNow || phase!=='end') return;
+      tapClose();
+    });
     function tapClose(){
       if (phase==='closed') return;
       phase='closed';
@@ -2494,7 +2516,8 @@
         fromEl.classList.add('show');
         phase='end';
         hearts.calm();
-        setHint(COPY.hintClose);
+        prizeEl.classList.add('show'); prizeShown=true;
+        setHint('');
       }, COPY.thanksDelayMs + 1650);
     }
 
@@ -2512,6 +2535,7 @@
       glowEl.style.opacity='0'; goldHeartEl.style.opacity='0'; scaleEl.style.transform='';
       thanksEl.classList.remove('show'); thanks2El.classList.remove('show');
       theendEl.classList.remove('show'); fromEl.classList.remove('show');
+      prizeEl.classList.remove('show'); prizeShown=false;
       hearts.uncalm();
       risers.reset();
       hintTxt.textContent=COPY.hintTap; hintEl.classList.remove('hide');
