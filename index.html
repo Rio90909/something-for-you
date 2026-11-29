@@ -115,7 +115,7 @@
   #page5 .g5backEnd{left:26px;top:24px;padding:9px 18px;font-size:10.5px;letter-spacing:.22em}
   #g5pill{position:absolute;left:50%;transform:translate(-50%,12px);bottom:74px;z-index:6;pointer-events:none;background:rgba(255,251,244,.96);border:1px solid rgba(178,132,62,.55);color:#7c2d46;font-family:'Playfair Display',serif;font-style:italic;font-size:15px;border-radius:999px;padding:10px 20px;opacity:0;transition:opacity .5s ease, transform .5s ease;max-width:92%;text-align:center;box-shadow:0 10px 26px rgba(8,12,5,.35)}
   #g5pill.show{opacity:1;transform:translate(-50%,0)}
-  #g5bfly{position:absolute;z-index:7;font-size:24px;background:none;border:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  
   #page5 .burstH5{position:absolute;z-index:25;pointer-events:none}
   #page5 .plusone5{position:absolute;z-index:26;font-size:17px;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.4)}
   #backBtn5{left:14px}
@@ -605,7 +605,7 @@
   <div class="g5topfade"></div><div class="g5botfade"></div>
   <div class="g5head"><p class="g5small">Chapter Five</p><h1>The Endless Forest</h1><p id="g5spotName">The Rose Path</p><p id="g5hint">Tap the roses to gather them &middot; walk deeper</p></div>
   <div id="g5bq">🌹 Gathered &middot; <b id="g5bqN">0</b></div>
-  <button id="g5bfly" type="button" aria-label="butterfly">🦋</button>
+  
   <div id="g5pill"></div>
   <audio id="windAudio" loop preload="none"></audio>
   <div class="g5frame"></div><div class="g5frame2"></div>
@@ -1532,10 +1532,7 @@
       else if (!drag.btn && dist < 9){ var r = page5.getBoundingClientRect(); collect(e.clientX - r.left, e.clientY - r.top); }
       drag = null;
     });
-    var bfly = document.getElementById('g5bfly');
-    bfly.animate([{ left: '30px', top: '300px' }, { left: '180px', top: '210px' }, { left: '290px', top: '330px' }, { left: '150px', top: '430px' }, { left: '30px', top: '300px' }], { duration: 15000, iterations: Infinity, easing: 'ease-in-out' });
-    bfly.addEventListener('click', function(){ var c = centerOf(bfly); burst5(c.x, c.y, 12); showPill('Even the butterflies come to see you \uD83E\uDD8B', false); });
-    window.addEventListener('resize', function(){ if (gardenOn) layout(); });
+        window.addEventListener('resize', function(){ if (gardenOn) layout(); });
   })();
 
   // — Chapter Six: The Gift Box (Mimi, the talking kitten) —
