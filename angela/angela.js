@@ -29,7 +29,7 @@
    page, not the book), so the Vercel project may not be linked to
    Rio90909/something-for-you. Set this to the real function URL once Rio
    confirms it, e.g. https://<his-vercel-domain>/api/chat. */
-var VERCEL_URL="https://something-for-you.vercel.app/api/chat";
+var VERCEL_URL="https://something-for-you-theta.vercel.app/api/chat";
 /* Cloudflare Worker — BACKUP. Do not delete it or its secret. */
 var WORKER_URL="https://angela-sea-a8af.rio12345647.workers.dev";
 var LS_KEY="angela_chat_history";
