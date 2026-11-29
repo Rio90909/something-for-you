@@ -92,7 +92,7 @@
   #page5 .g5wrap{position:absolute;left:0;top:0;height:100%;will-change:transform}
   #page5 .g5wrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   #page5 .g5wrap video.g5drift{animation:g5drift 17s ease-in-out infinite alternate}
-  @keyframes g5drift{from{transform:scale(1.13) translate(-12px,-6px)}to{transform:scale(1.13) translate(12px,8px)}}
+  @keyframes g5drift{from{transform:scale(1.02) translate(-8px,-4px)}to{transform:scale(1.02) translate(8px,5px)}}
   #g5petals{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
   #g5sweep{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(255,246,214,.20) 50%,transparent 70%);transform:translateX(-110%);opacity:0}
   #g5sweep.go{animation:g5sweepA 1.5s ease-out}
@@ -495,15 +495,11 @@
   #page14 .e14from{position:relative;z-index:2;margin-top:1.6dvh;font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:#774628;opacity:0;transition:opacity .8s ease}
   #page14 .e14from.show{opacity:1}
   #page14 .e14from b{color:#8f3550;font-weight:500}
-  #page14 .e14prize{position:relative;z-index:2;margin-top:1.8dvh;width:100%;box-sizing:border-box;background:#fff8f3;border:2px solid #d4af37;border-radius:14px;padding:13px 13px 11px;box-shadow:0 10px 26px rgba(0,0,0,.18);text-align:center;opacity:0;transform:translateY(10px);transition:opacity .8s ease,transform .8s ease;pointer-events:none}
-  #page14 .e14prize.show{opacity:1;transform:none;pointer-events:auto}
-  #page14 .e14prize p{font-family:Georgia,serif;font-size:13.5px;color:#774628;line-height:1.55;margin:0 0 11px}
-  #page14 .e14prize p b{color:#c22447}
-  #page14 #e14prizeBtn{display:block;width:100%;box-sizing:border-box;border:none;border-radius:999px;padding:13px 16px;cursor:pointer;font-family:'Jost',Verdana,sans-serif;font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:linear-gradient(180deg,#e0508a,#c22447);box-shadow:0 6px 16px rgba(194,36,71,.4)}
-  #page14 #e14prizeBtn:active{transform:scale(.97)}
-  #page14 .e14heartwrap.gone{display:none}
-  #page14.prize-on #backBtn14,#page14.prize-on #nextBtn14{display:none}
-  #page14 .e14closeLink{margin-top:11px;background:none;border:none;cursor:pointer;font-family:Georgia,serif;font-style:italic;font-size:12.5px;color:#a06a52;text-decoration:underline}
+  #page14 .e14gift{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.7);z-index:8;display:flex;flex-direction:column;align-items:center;gap:2px;width:min(72vw,250px);box-sizing:border-box;background:#fff8f3;border:2px solid #d4af37;border-radius:16px;padding:16px 14px 13px;box-shadow:0 14px 34px rgba(0,0,0,.28);cursor:pointer;font-family:Georgia,serif;font-size:15px;color:#774628;line-height:1.45;text-align:center;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s cubic-bezier(.34,1.56,.64,1)}
+  #page14 .e14gift.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+  #page14 .e14gift:active{transform:translate(-50%,-50%) scale(.96)}
+  #page14 .e14gift .e14giftEmoji{font-size:30px;line-height:1}
+  #page14 .e14gift .e14giftTap{font-family:'Jost',sans-serif;font-size:9px;letter-spacing:.28em;text-transform:uppercase;color:#a06a52}
   #page14 .e14hint{position:absolute;bottom:9.5dvh;left:0;right:0;z-index:4;text-align:center;font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:#8f3550;opacity:.85;transition:opacity .25s ease}
   #page14 .e14hint.hide{opacity:0}
   #page14 .e14hint span{display:inline-block;animation:e14hintBreathe 2.2s ease-in-out infinite}
@@ -843,11 +839,7 @@
       <p class="e14thanks2" id="e14thanks2"></p>
       <p class="e14theend" id="e14theend"></p>
       <p class="e14from" id="e14from"></p>
-      <div class="e14prize" id="e14prize">
-        <p>The book is over&hellip; but wait &mdash; <b>your special prize is waiting</b>, like a gift. Would you like to see it?</p>
-        <button id="e14prizeBtn" type="button">See my special prize &rarr;</button>
-        <button class="e14closeLink" id="e14closeBtn" type="button">Close the book</button>
-      </div>
+      <button class="e14gift" id="e14gift" type="button"><span class="e14giftEmoji" aria-hidden="true">&#127873;</span><span>Your special gift is waiting</span><span class="e14giftTap">tap to open it</span></button>
     </div>
     <p class="e14hint" id="e14hint"><span id="e14hinttxt"></span></p>
     <div class="pagenum">&middot; 9 &middot;</div>
@@ -1972,7 +1964,7 @@
         glowEl=$("e14heartglow"), goldHeartEl=$("e14heartgold"), scaleEl=$("e14heartscale"),
         thanksEl=$("e14thanks"), thanks2El=$("e14thanks2"), theendEl=$("e14theend"), fromEl=$("e14from"),
         hintEl=$("e14hint"), hintTxt=$("e14hinttxt");
-    var prizeEl=$("e14prize"), prizeBtn=$("e14prizeBtn"), closeBtn=$("e14closeBtn"), prizeShown=false;
+    var giftEl=$("e14gift"), giftShown=false;
     chapEl.textContent = COPY.chapterLabel;
     l0.textContent = COPY.line0;
     l1.textContent = COPY.line1;
@@ -2417,7 +2409,7 @@
       if (!liveNow) return;
       if (e.target.closest && e.target.closest('button')) return;
       if (wasDrag14(e)) return;
-      if (phase==='end'){ if (prizeShown) return; tapClose(); return; }
+      if (phase==='end'){ if (giftShown){ tapClose(); return; } showGift(); return; }
       if (done || phase!=='taps') return;
       step++;
       if (step<=3){ lines[step].classList.add('show'); }
@@ -2481,14 +2473,15 @@
     window.addEventListener('pointercancel', endHold);
     heartwrap.addEventListener('pointerleave', endHold);
 
-    prizeBtn.addEventListener('click', function(){
+    function showGift(){
+      giftShown=true;
+      giftEl.classList.add('show');
+      setHint('');
+    }
+    giftEl.addEventListener('click', function(){
       if (!liveNow || phase!=='end') return;
       window.__angelaPrize=true;   /* Angela greets as the special prize */
       document.getElementById('nextBtn14').click();
-    });
-    closeBtn.addEventListener('click', function(){
-      if (!liveNow || phase!=='end') return;
-      tapClose();
     });
     function tapClose(){
       if (phase==='closed') return;
@@ -2518,9 +2511,7 @@
         fromEl.classList.add('show');
         phase='end';
         hearts.calm();
-        prizeEl.classList.add('show'); prizeShown=true;
-        heartwrap.classList.add('gone'); page14.classList.add('prize-on');
-        setHint('');
+        setHint(COPY.hintClose);
       }, COPY.thanksDelayMs + 1650);
     }
 
@@ -2538,8 +2529,7 @@
       glowEl.style.opacity='0'; goldHeartEl.style.opacity='0'; scaleEl.style.transform='';
       thanksEl.classList.remove('show'); thanks2El.classList.remove('show');
       theendEl.classList.remove('show'); fromEl.classList.remove('show');
-      prizeEl.classList.remove('show'); prizeShown=false;
-      heartwrap.classList.remove('gone'); page14.classList.remove('prize-on');
+      giftEl.classList.remove('show'); giftShown=false;
       hearts.uncalm();
       risers.reset();
       hintTxt.textContent=COPY.hintTap; hintEl.classList.remove('hide');
