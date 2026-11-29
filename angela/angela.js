@@ -49,9 +49,8 @@ var BASE="";
 
 var VID={
   giftbox:BASE+"angela-vid-giftbox.mp4",
-  sitting:BASE+"angela-vid-sitting.mp4",
   waving:BASE+"angela-vid-waving.mp4",
-  idle:BASE+"angela-vid-1.mp4"   /* Rio's pick (2026-11-29): the one video, looping all the time */
+  idle:BASE+"angela-vid-1.mp4"   /* Rio's pick (2026-11-29): the one video — she sits on this clip forever, it IS the idle */
 };
 var STILL=BASE+"angela-pic-sitting-cut-slim.png";
 var FALLBACK="Mew! My words got a little tangled just now \u2014 can you say that again, please?";
@@ -89,7 +88,7 @@ function build(){
   vid.addEventListener("ended", onEnded);
   vid.addEventListener("error", function(){ still.classList.add("show"); });
   vid.addEventListener("click", function(){
-    if(stageName==="giftbox"||stageName==="sitting"){
+    if(stageName==="giftbox"){
       playStage("idle");
       if(!greeted) setTimeout(greet,700);
     }
@@ -209,15 +208,19 @@ var hearts=(function(){
   return { start:start, stop:stop, resize:resize };
 })();
 
-/* ---------- video flow: giftbox -> sitting -> idle loop (always moving) ----------
+/* ---------- video flow: giftbox -> idle loop (angela-vid-1, always sitting) ----------
    NO fades any more: the old fade set the video to opacity 0 on every stage
    change and every 10 s when the idle video looped — she vanished each
    time, which is the "cutting off" Rio saw. Now the idle video loops
    natively (loop=true) so she keeps moving her head all the time, and
    stage changes cut straight from one video to the next with no gap.
    A small watchdog restarts the video if it ever stalls while her page
-   is open. The idle clip is now angela-vid-1.mp4 (Rio's pick, 2026-11-29):
-   she sits and looks at you, looping forever with no zoom reset. */
+   is open. The idle clip is angela-vid-1.mp4 (Rio's pick, 2026-11-29):
+   she sits and looks at you, looping forever with no zoom reset.
+   There is no intermediate sitting clip any more — after the gift box
+   she goes straight onto the angela-vid-1 loop and stays there.
+   Option buttons (wave hello, wink) play their little action on top
+   of the loop, then she is straight back to sitting, like Talking Tom. */
 var stageName="giftbox", greeted=false, audioUnlocked=false;
 function playStage(name){
   var src=VID[name];
@@ -228,9 +231,8 @@ function playStage(name){
   stageName=name;
 }
 function onEnded(){
-  if(stageName==="giftbox"){ playStage("sitting"); return; }
-  if(stageName==="sitting"){
-    playStage("idle");
+  if(stageName==="giftbox"){
+    playStage("idle");                   /* straight onto the sitting loop */
     setTimeout(greet,700);               /* her hello, once, on the idle loop */
     return;
   }
