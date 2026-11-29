@@ -30,6 +30,8 @@
    Rio90909/something-for-you. Set this to the real function URL once Rio
    confirms it, e.g. https://<his-vercel-domain>/api/chat. */
 var VERCEL_URL="https://something-for-you-theta.vercel.app/api/chat";
+/* Gemini voice endpoint — same Vercel project, /api/tts (see api/tts.js). */
+var TTS_URL="https://something-for-you-theta.vercel.app/api/tts";
 /* Cloudflare Worker — BACKUP. Do not delete it or its secret. */
 var WORKER_URL="https://angela-sea-a8af.rio12345647.workers.dev";
 var LS_KEY="angela_chat_history";
@@ -128,17 +130,31 @@ function saveHistory(){
 }
 
 /* ---------- voice: phone speech, Sweet settings (same as Mimi) ---------- */
-var synth=window.speechSynthesis||null, chosenVoice=null, voicesTried=false, soundOn=true;
-function pickVoice(){
-  if(!synth) return;
-  var vs=[]; try{ vs=synth.getVoices()||[]; }catch(e){}
-  if(!vs.length) return;
-  voicesTried=true;
-  var en=vs.filter(function(v){return /^en([-_]|$)/i.test(v.lang||"");});
-  var pool=en.length?en:vs;
-  chosenVoice=pool.filter(function(v){return /female|zira|samantha|aria|jenny|google us english/i.test(v.name||"");})[0]||pool[0];
+var soundOn=true;
+/* Gemini voice (Rio's pick 2026-11-29): Angela speaks with Gemini
+   text-to-speech through the Vercel middleman (/api/tts, voice "Kore" —
+   a warm girl-cat voice). Free tier is about 10 spoken replies a day;
+   when the quota is out (or anything fails) she just shows her words
+   as text — no crash, no weird phone voice. The phone's built-in
+   speech is gone completely. */
+var gemAudio=null;
+function stopGeminiVoice(){ if(gemAudio){ try{ gemAudio.pause(); }catch(e){} gemAudio=null; } }
+function playGeminiVoice(text, seq){
+  if(!soundOn) return;
+  stopGeminiVoice();
+  fetch(TTS_URL,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({text:text})})
+  .then(function(r){ if(!r.ok) throw new Error("tts "+r.status); return r.json(); })
+  .then(function(d){
+    if(!d || !d.audio || seq!==speakSeq) return;
+    var a=new Audio("data:"+(d.mime||"audio/wav")+";base64,"+d.audio);
+    gemAudio=a;
+    a.onended=function(){ gemAudio=null; endSpeak(seq); };
+    a.onerror=function(){ gemAudio=null; endSpeak(seq); };
+    var p=a.play(); if(p && p.catch) p.catch(function(){ gemAudio=null; });
+  })
+  .catch(function(){ /* quota out or offline — text only for this reply */ });
 }
-if(synth){ pickVoice(); if(synth.addEventListener) synth.addEventListener("voiceschanged",pickVoice); }
 
 var speaking=false, talkTimer=null, speakSeq=0;
 function endSpeak(seq){
@@ -152,18 +168,9 @@ function speak(text){
   clearTimeout(talkTimer);
   var dur=Math.min(9500,Math.max(1700,text.length*80));
   talkTimer=setTimeout(function(){ endSpeak(seq); },dur);
-  if(!soundOn||!synth) return;
-  if(!chosenVoice && !voicesTried) pickVoice();
-  try{
-    var u=new SpeechSynthesisUtterance(text);
-    u.pitch=1.62; u.rate=0.95;   /* Sweet voice — same as Mimi (Angela's own voice never separately decided) */
-    if(chosenVoice) u.voice=chosenVoice;
-    u.onend=function(){ endSpeak(seq); };
-    u.onerror=function(){ endSpeak(seq); };
-    synth.cancel(); synth.speak(u); synth.resume();
-  }catch(e){}
+  playGeminiVoice(text, seq);
 }
-function stopSpeech(){ if(synth){ try{ synth.cancel(); }catch(e){} } speaking=false; }
+function stopSpeech(){ stopGeminiVoice(); speaking=false; }
 
 /* ---------- soft floating hearts (Mimi's engine, 14 sprites) ---------- */
 var hearts=(function(){
