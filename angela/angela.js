@@ -1,4 +1,4 @@
-/* Angela — page 10 of the Shaheer gift book (lazy-loaded with angela.css).
+/* Angela — page 9 of the Shaheer gift book (lazy-loaded with angela.css).
    Full-screen: the video IS the page, edge-to-edge, no box. The sitting
    picture is background-removed (angela-pic-sitting-cut-slim.png) so she
    blends into the pink page instead of looking pasted.
@@ -51,7 +51,7 @@ var VID={
   giftbox:BASE+"angela-vid-giftbox.mp4",
   sitting:BASE+"angela-vid-sitting.mp4",
   waving:BASE+"angela-vid-waving.mp4",
-  idle:BASE+"angela-vid-idle.mp4"
+  idle:BASE+"angela-vid-1.mp4"   /* Rio's pick (2026-11-29): the one video, looping all the time */
 };
 var STILL=BASE+"angela-pic-sitting-cut-slim.png";
 var FALLBACK="Mew! My words got a little tangled just now \u2014 can you say that again, please?";
@@ -69,7 +69,7 @@ function build(){
   var h='';
   h+='<div class="ag-wash"></div><div class="ag-vig"></div>';
   h+='<canvas class="ag-hearts" id="agHeartsCv"></canvas>';
-  h+='<div class="ag-head"><div class="ag-kick">Page Ten &middot; AI Angela</div><h1>Angela</h1><div class="ag-sub">She jumped out of her gift box just to talk with you&hellip;</div>'+(TEST?'<div class="ag-test">Test page &middot; not the live book yet</div>':'')+'</div>';
+  h+='<div class="ag-head"><div class="ag-kick">Page Nine &middot; AI Angela</div><h1>Angela</h1><div class="ag-sub">She jumped out of her gift box just to talk with you&hellip;</div>'+(TEST?'<div class="ag-test">Test page &middot; not the live book yet</div>':'')+'</div>';
   h+='<button class="ag-mute" id="agMuteBtn" type="button">SOUND ON</button>';
   h+='<div class="ag-bubble" id="agBubble"></div>';
   h+='<div class="ag-typing" id="agTyping"><span>Angela is thinking<i></i><i></i><i></i></span></div>';
@@ -209,8 +209,8 @@ var hearts=(function(){
    natively (loop=true) so she keeps moving her head all the time, and
    stage changes cut straight from one video to the next with no gap.
    A small watchdog restarts the video if it ever stalls while her page
-   is open. (The idle clip still has a small jump where its slow zoom
-   resets at the loop point — she stays visible, it is only a tiny snap.) */
+   is open. The idle clip is now angela-vid-1.mp4 (Rio's pick, 2026-11-29):
+   she sits and looks at you, looping forever with no zoom reset. */
 var stageName="giftbox", greeted=false, audioUnlocked=false;
 function playStage(name){
   var src=VID[name];
