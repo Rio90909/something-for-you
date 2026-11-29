@@ -202,27 +202,23 @@ var hearts=(function(){
   return { start:start, stop:stop, resize:resize };
 })();
 
-/* ---------- video flow: giftbox -> sitting -> idle loop (fade at the seam) ---------- */
+/* ---------- video flow: giftbox -> sitting -> idle loop (always moving) ----------
+   NO fades any more: the old fade set the video to opacity 0 on every stage
+   change and every 10 s when the idle video looped — she vanished each
+   time, which is the "cutting off" Rio saw. Now the idle video loops
+   natively (loop=true) so she keeps moving her head all the time, and
+   stage changes cut straight from one video to the next with no gap.
+   A small watchdog restarts the video if it ever stalls while her page
+   is open. (The idle clip still has a small jump where its slow zoom
+   resets at the loop point — she stays visible, it is only a tiny snap.) */
 var stageName="giftbox", greeted=false, audioUnlocked=false;
-function fadeTo(next,src){
-  vid.classList.add("fading");
-  setTimeout(function(){
-    vid.src=src; vid.loop=false;
-    vid.play().catch(function(){});
-    vid.classList.remove("fading");
-    stageName=next;
-  },520);
-}
 function playStage(name){
   var src=VID[name];
   if(stageName===name && !vid.paused) return;
-  if(name==="idle"){
-    vid.src=src; vid.loop=false;
-    vid.play().catch(function(){});
-    stageName="idle";
-    return;
-  }
-  fadeTo(name,src);
+  vid.src=src;
+  vid.loop=(name==="idle");
+  vid.play().catch(function(){});
+  stageName=name;
 }
 function onEnded(){
   if(stageName==="giftbox"){ playStage("sitting"); return; }
@@ -232,15 +228,19 @@ function onEnded(){
     return;
   }
   if(stageName==="waving"){ playStage("idle"); return; }
-  if(stageName==="idle"){                 /* soft fade-loop: masks the slow zoom jump */
-    vid.classList.add("fading");
-    setTimeout(function(){
-      try{ vid.currentTime=0; }catch(e){}
-      vid.play().catch(function(){});
-      vid.classList.remove("fading");
-    },520);
-  }
+  /* idle: native loop=true, so ended should not fire; if it ever does,
+     restart at once with no fade. */
+  if(stageName==="idle"){ try{ vid.currentTime=0; }catch(e){} vid.play().catch(function(){}); }
 }
+/* watchdog: if the video ever stalls while her page is open, restart it */
+setInterval(function(){
+  if(!vid || !window.__angelaOn || document.hidden) return;
+  if(stageName==="giftbox") return;      /* not started yet — tap opens the box */
+  if(vid.paused) vid.play().catch(function(){});
+},2000);
+document.addEventListener("visibilitychange", function(){
+  if(!document.hidden && vid && window.__angelaOn && stageName!=="giftbox" && vid.paused) vid.play().catch(function(){});
+});
 function greet(){
   if(greeted) return; greeted=true;
   playStage("waving");                    /* she waves her hello, then back to idle */
@@ -314,6 +314,7 @@ function enter(){
   still.classList.remove("show");
   vid.classList.remove("fading");
   vid.src=VID.giftbox;
+  vid.loop=false;   /* fresh box must play once, never loop — loop is idle-only */
   var p=vid.play();
   if(p && p.catch) p.catch(function(){ openTap.classList.add("show"); });
   hearts.start();
