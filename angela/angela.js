@@ -62,7 +62,7 @@ var TEST=!!window.__ANGELA_TEST;
 var page=document.getElementById("pageAngela");
 if(!page) return;   /* the book stub was not added yet */
 
-var built=false, vid, still, bubble, typing, openTap, chatIn, sendBtn, muteBtn, waveBtn, heartsCv;
+var built=false, vid, still, bubble, typing, openTap, chatIn, sendBtn, muteBtn, waveBtn, winkBtn, heartsCv;
 var $=function(id){return document.getElementById(id);};
 
 function build(){
@@ -78,12 +78,13 @@ function build(){
   h+='<video class="ag-vid" id="agVid" muted playsinline preload="auto" poster="'+STILL+'"></video>';
   h+='<div class="ag-open" id="agOpenTap"><span>TAP TO OPEN THE BOX</span></div>';
   h+='<button class="ag-wave" id="agWaveBtn" type="button">WAVE HELLO</button>';
+  h+='<button class="ag-wink" id="agWinkBtn" type="button">WINK</button>';
   h+='<div class="ag-chat"><input class="ag-in" id="agChatIn" type="text" placeholder="Talk to Angela&hellip;" autocomplete="off" maxlength="500"><button class="ag-send" id="agSendBtn" type="button">SEND</button></div>';
   page.insertAdjacentHTML("beforeend", h);
 
   vid=$("agVid"); still=$("agStillImg"); bubble=$("agBubble"); typing=$("agTyping");
   openTap=$("agOpenTap"); chatIn=$("agChatIn"); sendBtn=$("agSendBtn");
-  muteBtn=$("agMuteBtn"); waveBtn=$("agWaveBtn"); heartsCv=$("agHeartsCv");
+  muteBtn=$("agMuteBtn"); waveBtn=$("agWaveBtn"); winkBtn=$("agWinkBtn"); heartsCv=$("agHeartsCv");
 
   vid.addEventListener("ended", onEnded);
   vid.addEventListener("error", function(){ still.classList.add("show"); });
@@ -101,6 +102,11 @@ function build(){
   waveBtn.addEventListener("click", function(){
     unlockAudio();
     if(stageName!=="waving") playStage("waving");
+  });
+  winkBtn.addEventListener("click", function(){
+    unlockAudio();
+    bubble.textContent="My wink video is being made \u2014 I\u2019ll wink for you very soon! \uD83D\uDE09";
+    bubble.classList.add("show");
   });
   sendBtn.addEventListener("click", function(){ unlockAudio(); sendMsg(chatIn.value); });
   chatIn.addEventListener("keydown", function(e){ if(e.key==="Enter"){ unlockAudio(); sendMsg(chatIn.value); } });
