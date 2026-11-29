@@ -1,0 +1,346 @@
+/* Angela — page 10 of the Shaheer gift book (lazy-loaded with angela.css).
+   Full-screen: the video IS the page, edge-to-edge, no box. The sitting
+   picture is background-removed (angela-pic-sitting-cut-slim.png) so she
+   blends into the pink page instead of looking pasted.
+   - AI: Vercel serverless function (PRIMARY) + Cloudflare Worker (BACKUP).
+     The Gemini API key is NEVER in this file. Vercel: api/chat.js reads it
+     from process.env.GEMINI_API_KEY (Rio pastes it in Vercel Settings ->
+     Environment Variables, then redeploys). Cloudflare: the key lives as a
+     secret called GEMINI_API_KEY in the Worker dashboard.
+     POST {message, history:[{role,text}]} -> {reply}
+   - VERCEL URL IS UNCONFIRMED: the deployment at
+     something-for-you.vercel.app currently serves a different page (a flower
+     page, not the book), so the Vercel project may not be linked to
+     Rio90909/something-for-you. Confirm the real function URL with Rio
+     before trusting live chat; until then the page falls back to the
+     Cloudflare Worker, and if both fail it shows its gentle fallback line.
+   - Memory: localStorage key angela_chat_history (last 40 kept, last 20 sent).
+   - Voice: phone speech, Sweet settings pitch 1.62 / rate 0.95 (same as Mimi;
+     Angela's own voice was never separately decided).
+   - NOTE: if the Worker still returns the retired-model 404, the page shows
+     its gentle fallback line — fix = re-paste angela-worker.js in the
+     Cloudflare dashboard and redeploy (Rio's job, on his phone).
+   Exposes window.__angela = { enter, exit, setMuted }.
+*/
+(function(){
+"use strict";
+/* Vercel function URL — UNCONFIRMED placeholder (see header). The deployment
+   at something-for-you.vercel.app currently serves a different page (a flower
+   page, not the book), so the Vercel project may not be linked to
+   Rio90909/something-for-you. Set this to the real function URL once Rio
+   confirms it, e.g. https://<his-vercel-domain>/api/chat. */
+var VERCEL_URL="https://something-for-you.vercel.app/api/chat";
+/* Cloudflare Worker — BACKUP. Do not delete it or its secret. */
+var WORKER_URL="https://angela-sea-a8af.rio12345647.workers.dev";
+var LS_KEY="angela_chat_history";
+/* Media base: this file is lazy-loaded from angela/ by the book AND by the
+   demo page. The 4 videos already live at the repo ROOT (uploaded with the
+   first demo), so BASE is the script's folder with a trailing "angela/"
+   stripped off — media resolves to the root, wherever the page sits. */
+var BASE="";
+(function(){
+  var s=document.currentScript;
+  if(!s){
+    var all=document.getElementsByTagName("script");
+    for(var i=all.length-1;i>=0;i--){ if(/angela\.js(\?|$)/.test(all[i].src||"")){ s=all[i]; break; } }
+  }
+  if(s && s.src) BASE=s.src.replace(/[^\/]*$/,"").replace(/angela\/$/,"");
+})();
+
+var VID={
+  giftbox:BASE+"angela-vid-giftbox.mp4",
+  sitting:BASE+"angela-vid-sitting.mp4",
+  waving:BASE+"angela-vid-waving.mp4",
+  idle:BASE+"angela-vid-idle.mp4"
+};
+var STILL=BASE+"angela-pic-sitting-cut-slim.png";
+var FALLBACK="Mew! My words got a little tangled just now \u2014 can you say that again, please?";
+var GREETING="Hello! It\u2019s me \u2014 Angela! I jumped out of my gift box just for you. Shall we talk?";
+var TEST=!!window.__ANGELA_TEST;
+
+var page=document.getElementById("pageAngela");
+if(!page) return;   /* the book stub was not added yet */
+
+var built=false, vid, still, bubble, typing, openTap, chatIn, sendBtn, muteBtn, waveBtn, heartsCv;
+var $=function(id){return document.getElementById(id);};
+
+function build(){
+  if(built) return; built=true;
+  var h='';
+  h+='<div class="ag-wash"></div><div class="ag-vig"></div>';
+  h+='<canvas class="ag-hearts" id="agHeartsCv"></canvas>';
+  h+='<div class="ag-head"><div class="ag-kick">Page Ten &middot; AI Angela</div><h1>Angela</h1><div class="ag-sub">She jumped out of her gift box just to talk with you&hellip;</div>'+(TEST?'<div class="ag-test">Test page &middot; not the live book yet</div>':'')+'</div>';
+  h+='<button class="ag-mute" id="agMuteBtn" type="button">SOUND ON</button>';
+  h+='<div class="ag-bubble" id="agBubble"></div>';
+  h+='<div class="ag-typing" id="agTyping"><span>Angela is thinking<i></i><i></i><i></i></span></div>';
+  h+='<img class="ag-still" id="agStillImg" src="'+STILL+'" alt="Angela sitting">';
+  h+='<video class="ag-vid" id="agVid" muted playsinline preload="auto" poster="'+STILL+'"></video>';
+  h+='<div class="ag-open" id="agOpenTap"><span>TAP TO OPEN THE BOX</span></div>';
+  h+='<button class="ag-wave" id="agWaveBtn" type="button">WAVE HELLO</button>';
+  h+='<div class="ag-chat"><input class="ag-in" id="agChatIn" type="text" placeholder="Talk to Angela&hellip;" autocomplete="off" maxlength="500"><button class="ag-send" id="agSendBtn" type="button">SEND</button></div>';
+  page.insertAdjacentHTML("beforeend", h);
+
+  vid=$("agVid"); still=$("agStillImg"); bubble=$("agBubble"); typing=$("agTyping");
+  openTap=$("agOpenTap"); chatIn=$("agChatIn"); sendBtn=$("agSendBtn");
+  muteBtn=$("agMuteBtn"); waveBtn=$("agWaveBtn"); heartsCv=$("agHeartsCv");
+
+  vid.addEventListener("ended", onEnded);
+  vid.addEventListener("error", function(){ still.classList.add("show"); });
+  vid.addEventListener("click", function(){
+    if(stageName==="giftbox"||stageName==="sitting"){
+      playStage("idle");
+      if(!greeted) setTimeout(greet,700);
+    }
+  });
+  openTap.addEventListener("click", function(){
+    openTap.classList.remove("show");
+    unlockAudio();
+    vid.play().catch(function(){});
+  });
+  waveBtn.addEventListener("click", function(){
+    unlockAudio();
+    if(stageName!=="waving") playStage("waving");
+  });
+  sendBtn.addEventListener("click", function(){ unlockAudio(); sendMsg(chatIn.value); });
+  chatIn.addEventListener("keydown", function(e){ if(e.key==="Enter"){ unlockAudio(); sendMsg(chatIn.value); } });
+  muteBtn.addEventListener("click", function(){
+    soundOn=!soundOn;
+    muteBtn.textContent=soundOn?"SOUND ON":"SOUND OFF";
+    if(!soundOn) stopSpeech();
+  });
+  document.addEventListener("pointerdown", unlockAudio, {once:false});
+  window.addEventListener("pagehide", stopSpeech);
+  document.addEventListener("visibilitychange", function(){ if(document.hidden) stopSpeech(); });
+  hearts.start();
+}
+
+/* ---------- memory: localStorage, last 40 kept, last 20 sent ---------- */
+var history=[];
+try{ history=JSON.parse(localStorage.getItem(LS_KEY)||"[]"); if(!Array.isArray(history)) history=[]; }catch(e){ history=[]; }
+function saveHistory(){
+  try{ localStorage.setItem(LS_KEY,JSON.stringify(history.slice(-40))); }catch(e){}
+}
+
+/* ---------- voice: phone speech, Sweet settings (same as Mimi) ---------- */
+var synth=window.speechSynthesis||null, chosenVoice=null, voicesTried=false, soundOn=true;
+function pickVoice(){
+  if(!synth) return;
+  var vs=[]; try{ vs=synth.getVoices()||[]; }catch(e){}
+  if(!vs.length) return;
+  voicesTried=true;
+  var en=vs.filter(function(v){return /^en([-_]|$)/i.test(v.lang||"");});
+  var pool=en.length?en:vs;
+  chosenVoice=pool.filter(function(v){return /female|zira|samantha|aria|jenny|google us english/i.test(v.name||"");})[0]||pool[0];
+}
+if(synth){ pickVoice(); if(synth.addEventListener) synth.addEventListener("voiceschanged",pickVoice); }
+
+var speaking=false, talkTimer=null, speakSeq=0;
+function endSpeak(seq){
+  if(seq!==speakSeq) return;
+  speaking=false;
+}
+function speak(text){
+  bubble.textContent=text; bubble.classList.add("show");
+  speaking=true;
+  var seq=++speakSeq;
+  clearTimeout(talkTimer);
+  var dur=Math.min(9500,Math.max(1700,text.length*80));
+  talkTimer=setTimeout(function(){ endSpeak(seq); },dur);
+  if(!soundOn||!synth) return;
+  if(!chosenVoice && !voicesTried) pickVoice();
+  try{
+    var u=new SpeechSynthesisUtterance(text);
+    u.pitch=1.62; u.rate=0.95;   /* Sweet voice — same as Mimi (Angela's own voice never separately decided) */
+    if(chosenVoice) u.voice=chosenVoice;
+    u.onend=function(){ endSpeak(seq); };
+    u.onerror=function(){ endSpeak(seq); };
+    synth.cancel(); synth.speak(u); synth.resume();
+  }catch(e){}
+}
+function stopSpeech(){ if(synth){ try{ synth.cancel(); }catch(e){} } speaking=false; }
+
+/* ---------- soft floating hearts (Mimi's engine, 14 sprites) ---------- */
+var hearts=(function(){
+  var cv=null, ctx=null;
+  var W=0,H=0,parts=[],raf=0,running=false,wasRunning=false;
+  var PRM=window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var COLS=["#f7a8c4","#f28bb4","#e95d8f"];
+  var sprites=COLS.map(function(col){
+    var c=document.createElement("canvas"); c.width=c.height=48; var g=c.getContext("2d");
+    g.fillStyle=col; g.beginPath(); g.moveTo(24,42);
+    g.bezierCurveTo(6,28,3,18,8,10); g.bezierCurveTo(12,4,21,6,24,14);
+    g.bezierCurveTo(27,6,36,4,40,10); g.bezierCurveTo(45,18,42,28,24,42); g.fill();
+    return c;
+  });
+  function resize(){ if(!cv) return; var r=page.getBoundingClientRect(); W=cv.width=Math.max(1,Math.round(r.width)); H=cv.height=Math.max(1,Math.round(r.height)); }
+  function spawn(anywhere){ return { x:Math.random()*Math.max(1,W), y:anywhere?Math.random()*Math.max(1,H):H+18,
+    s:9+Math.random()*13, v:.22+Math.random()*.35, ph:Math.random()*6.283, sw:.3+Math.random()*.7,
+    a:.32+Math.random()*.4, sp:sprites[(Math.random()*sprites.length)|0] }; }
+  function frame(ts){
+    if(!running) return;
+    ctx.clearRect(0,0,W,H);
+    for(var i=0;i<parts.length;i++){ var p=parts[i];
+      p.y-=p.v; p.x+=Math.sin(ts/1700+p.ph)*p.sw*.4;
+      if(p.y<-22){ parts[i]=spawn(false); continue; }
+      ctx.globalAlpha=p.a; ctx.drawImage(p.sp,p.x-p.s/2,p.y-p.s/2,p.s,p.s);
+    }
+    ctx.globalAlpha=1;
+    raf=requestAnimationFrame(frame);
+  }
+  function start(){
+    if(running||PRM) return;
+    if(!cv){ cv=$("agHeartsCv"); if(!cv||!cv.getContext) return; ctx=cv.getContext("2d"); }
+    resize();
+    if(!parts.length){ for(var i=0;i<14;i++) parts.push(spawn(true)); }
+    running=true; raf=requestAnimationFrame(frame);
+  }
+  function stop(){ running=false; if(raf) cancelAnimationFrame(raf); if(ctx) ctx.clearRect(0,0,W,H); }
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden){ wasRunning=running; stop(); }
+    else if(wasRunning){ wasRunning=false; start(); }
+  });
+  return { start:start, stop:stop, resize:resize };
+})();
+
+/* ---------- video flow: giftbox -> sitting -> idle loop (fade at the seam) ---------- */
+var stageName="giftbox", greeted=false, audioUnlocked=false;
+function fadeTo(next,src){
+  vid.classList.add("fading");
+  setTimeout(function(){
+    vid.src=src; vid.loop=false;
+    vid.play().catch(function(){});
+    vid.classList.remove("fading");
+    stageName=next;
+  },520);
+}
+function playStage(name){
+  var src=VID[name];
+  if(stageName===name && !vid.paused) return;
+  if(name==="idle"){
+    vid.src=src; vid.loop=false;
+    vid.play().catch(function(){});
+    stageName="idle";
+    return;
+  }
+  fadeTo(name,src);
+}
+function onEnded(){
+  if(stageName==="giftbox"){ playStage("sitting"); return; }
+  if(stageName==="sitting"){
+    playStage("idle");
+    setTimeout(greet,700);               /* her hello, once, on the idle loop */
+    return;
+  }
+  if(stageName==="waving"){ playStage("idle"); return; }
+  if(stageName==="idle"){                 /* soft fade-loop: masks the slow zoom jump */
+    vid.classList.add("fading");
+    setTimeout(function(){
+      try{ vid.currentTime=0; }catch(e){}
+      vid.play().catch(function(){});
+      vid.classList.remove("fading");
+    },520);
+  }
+}
+function greet(){
+  if(greeted) return; greeted=true;
+  playStage("waving");                    /* she waves her hello, then back to idle */
+  if(audioUnlocked){ speak(GREETING); }
+  else{
+    bubble.textContent=GREETING; bubble.classList.add("show");
+    window.__angelaPendingGreet=true;     /* spoken on the first tap, once audio is unlocked */
+  }
+}
+function unlockAudio(){
+  if(audioUnlocked) return; audioUnlocked=true;
+  if(window.__angelaPendingGreet){ window.__angelaPendingGreet=false; speak(GREETING); }
+}
+
+/* ---------- chat: Vercel (primary) + Cloudflare Worker (backup) + memory ---------- */
+var busy=false;
+function showTyping(on){ typing.classList.toggle("show",!!on); }
+
+/* POST one chat turn to one endpoint. Returns the reply text, or "" on any
+   failure (network, non-200, empty reply). Never throws, never leaks the
+   raw error to the screen. */
+async function callChat(url, text, prior){
+  if(!url) return "";
+  try{
+    var ctl=new AbortController();
+    var to=setTimeout(function(){ ctl.abort(); },25000);
+    var res=await fetch(url,{
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body:JSON.stringify({ message:text, history:prior }),
+      signal:ctl.signal
+    });
+    clearTimeout(to);
+    var data={};
+    try{ data=await res.json(); }catch(e){}
+    if(res.ok && data && typeof data.reply==="string" && data.reply.trim()) return data.reply.trim();
+    console.warn("Angela chat non-OK", url, res.status, data);
+  }catch(e){
+    console.warn("Angela chat error", url, e && e.name ? e.name : e);
+  }
+  return "";
+}
+
+async function sendMsg(text){
+  text=(text||"").trim();
+  if(!text||busy) return;
+  busy=true; sendBtn.disabled=true; chatIn.disabled=true;
+  showTyping(true);
+  history.push({role:"user",text:text}); saveHistory();
+  var prior=history.slice(0,history.length-1).slice(-20);   /* Worker appends the new message itself */
+  var reply="";
+  reply = await callChat(VERCEL_URL, text, prior);          /* primary: Vercel */
+  if(!reply && WORKER_URL && WORKER_URL!==VERCEL_URL) reply = await callChat(WORKER_URL, text, prior);  /* backup: Cloudflare Worker */
+  if(!reply) reply=FALLBACK;
+  history.push({role:"model",text:reply}); saveHistory();
+  showTyping(false);
+  busy=false; sendBtn.disabled=false; chatIn.disabled=false; chatIn.value=""; chatIn.focus();
+  speak(reply);
+}
+
+/* ---------- awake / asleep (book module API, like __ch10 / __ch12) ---------- */
+function enter(){
+  build();
+  if(page.style.display==="none"||!page.style.display) page.style.display="block";
+  window.__angelaOn=true;
+  /* fresh visit, fresh box: she jumps out of the gift box every time */
+  stopSpeech();
+  bubble.classList.remove("show");
+  greeted=false; audioUnlocked=false;
+  stageName="giftbox";
+  still.classList.remove("show");
+  vid.classList.remove("fading");
+  vid.src=VID.giftbox;
+  var p=vid.play();
+  if(p && p.catch) p.catch(function(){ openTap.classList.add("show"); });
+  hearts.start();
+}
+function exit(){
+  window.__angelaOn=false;
+  stopSpeech();
+  if(vid){ try{ vid.pause(); }catch(e){} }
+  hearts.stop();
+}
+function setMuted(m){
+  soundOn=!m;
+  if(muteBtn) muteBtn.textContent=soundOn?"SOUND ON":"SOUND OFF";
+  if(m) stopSpeech();
+}
+
+window.__angela={
+  enter:enter,
+  exit:exit,
+  setMuted:setMuted,
+  get stage(){ return stageName; },
+  get history(){ return history.slice(); },
+  get busy(){ return busy; },
+  vercelUrl:VERCEL_URL,
+  workerUrl:WORKER_URL,
+  chatUrl:VERCEL_URL,
+  send:function(t){ return sendMsg(t); },
+  playStage:playStage
+};
+})();
