@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Angela — Page 10 test (AI talking cat)</title>
+<!--
+  ANGELA DEMO — page 10 test for the Shaheer gift book. NOT the live book.
+  - Videos: Gemini Omni, all 10s, 720x1280. Gift-box -> sitting -> idle loop.
+    Waving plays on her greeting + the Wave button.
+  - AI: Cloudflare Worker (key NEVER in this page) at
+    https://angela-sea-a8af.rio12345647.workers.dev
+    POST {message, history:[{role,text}]} -> {reply}
+  - Memory: localStorage key angela_chat_history (last 40 kept, last 20 sent).
+  - Voice: phone speech, Sweet settings pitch 1.62 / rate 0.95 (same as Mimi).
+    Voice choice was never separately decided for Angela — flag if it should differ.
+  - KNOWN ISSUE 2026-11-29: the deployed Worker still names the retired
+    model gemini-2.5-flash-lite, so live chat currently gets a 502 and the
+    page shows its gentle fallback line. Fix = re-paste angela-worker.js
+    (now gemini-3.5-flash-lite) in the Cloudflare dashboard and redeploy.
+-->
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{font-family:Georgia,'Times New Roman',serif;background:#fdeef3;overflow:hidden}
+  #stage{position:fixed;inset:0;overflow:hidden;background:linear-gradient(180deg,#fdeef3 0%,#fff8fa 55%,#fbe3ec 100%)}
+  .wash{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,244,247,.25),rgba(255,244,247,0) 30%,rgba(249,227,234,0) 62%,rgba(243,207,219,.4));z-index:1;pointer-events:none}
+  .vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 55%,rgba(190,120,145,.14));z-index:1;pointer-events:none}
+  #heartsCv{position:absolute;inset:0;z-index:2;pointer-events:none}
+  #header{position:absolute;top:0;left:0;right:0;z-index:5;text-align:center;padding-top:calc(14px + env(safe-area-inset-top));padding-left:16px;padding-right:96px;pointer-events:none}
+  #header .kick{font-family:Verdana,sans-serif;font-size:9.5px;letter-spacing:.26em;color:#b06a82;text-transform:uppercase}
+  #header h1{font-family:'Brush Script MT','Segoe Script',cursive;font-weight:400;font-size:38px;color:#a63d5f;margin-top:1px;text-shadow:0 2px 14px rgba(255,255,255,.75)}
+  #header .sub{font-style:italic;font-size:13.5px;color:#96606f;margin-top:0}
+  #header .test{font-family:Verdana,sans-serif;font-size:9px;letter-spacing:.2em;color:#c08a9c;margin-top:3px;text-transform:uppercase}
+  #muteBtn{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:9;border:1px solid #eec3d0;background:#fff8fa;color:#a63d5f;font-family:Verdana,sans-serif;font-size:10px;letter-spacing:.12em;padding:8px 11px;border-radius:999px;cursor:pointer}
+  /* video wrap: 9:16, scaled to fit the screen height like Mimi's --s scaler */
+  #vidWrap{position:absolute;left:50%;bottom:96px;width:min(88vw,320px);aspect-ratio:9/16;transform-origin:50% 100%;z-index:3;border-radius:22px;overflow:hidden;background:#fff0f4}
+  #vidWrap.fading video{opacity:0}
+  #vidWrap.talking{animation:talkBob .5s ease-in-out infinite alternate}
+  @keyframes talkBob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+  #angelaVid{width:100%;height:100%;display:block;object-fit:cover;transition:opacity .5s ease}
+  #stillImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+  #stillImg.show{display:block}
+  #openTap{position:absolute;inset:0;z-index:4;display:none;align-items:flex-end;justify-content:center;padding-bottom:22px;cursor:pointer;background:rgba(255,248,250,.18)}
+  #openTap.show{display:flex}
+  #openTap span{background:#e0508a;color:#fff;font-family:Verdana,sans-serif;font-size:12px;letter-spacing:.14em;padding:12px 22px;border-radius:999px}
+  /* speech bubble — above her head, like Mimi's */
+  #bubble{position:absolute;left:50%;bottom:calc(113px + 411px * var(--s,1));transform:translateX(-50%) translateY(8px);pointer-events:none;width:min(84vw,320px);background:#fffdf7;color:#7c4356;font-size:16.5px;line-height:1.45;font-style:italic;text-align:center;padding:13px 17px 14px;border-radius:20px;box-shadow:0 10px 26px rgba(160,90,115,.22);opacity:0;transition:opacity .35s,transform .35s;z-index:8}
+  #bubble.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #bubble::after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:10px solid transparent;border-top-color:#fffdf7;border-bottom:0}
+  #typing{position:absolute;left:50%;bottom:calc(113px + 411px * var(--s,1));transform:translateX(-50%);width:min(84vw,320px);text-align:center;z-index:8;pointer-events:none;display:none}
+  #typing.show{display:block}
+  #typing span{display:inline-block;background:#fffdf7;color:#a06a7c;font-style:italic;font-size:14px;padding:9px 16px;border-radius:999px;box-shadow:0 8px 20px rgba(160,90,115,.18)}
+  #typing i{display:inline-block;width:5px;height:5px;border-radius:50%;background:#e2709a;margin-left:3px;animation:dotBlink 1s ease-in-out infinite}
+  #typing i:nth-child(2){animation-delay:.18s}
+  #typing i:nth-child(3){animation-delay:.36s}
+  @keyframes dotBlink{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+  #waveBtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));z-index:9;border:1px solid #f2d3de;background:#fff8fa;color:#a63d5f;font-family:Verdana,sans-serif;font-size:11px;letter-spacing:.14em;padding:9px 18px;border-radius:999px;cursor:pointer}
+  #chatRow{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(94vw,372px);z-index:9;display:flex;gap:8px;background:#fff8fa;border:1px solid #f2d3de;border-radius:24px;padding:8px;box-shadow:0 8px 22px rgba(160,90,115,.16)}
+  #chatIn{flex:1;height:52px;border:2px solid #eec3d0;background:#ffffff;border-radius:999px;padding:0 18px;font-family:Georgia,serif;font-size:16px;color:#7c4356;outline:none;min-width:0}
+  #chatIn:focus{border-color:#e2709a}
+  #sendBtn{border:0;border-radius:999px;background:#e0508a;color:#fff;font-family:Verdana,sans-serif;font-size:11.5px;letter-spacing:.14em;padding:0 22px;height:52px;cursor:pointer}
+  #sendBtn:disabled{opacity:.55}
+  #pgnum{position:absolute;right:18px;top:calc(58px + env(safe-area-inset-top));font-family:Verdana,sans-serif;font-size:10px;letter-spacing:.22em;color:#b98a99;z-index:5}
+  @media (prefers-reduced-motion: reduce){
+    #vidWrap.talking{animation:none}
+    #typing i{animation:none}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="wash"></div><div class="vig"></div>
+  <canvas id="heartsCv"></canvas>
+  <div id="header">
+    <div class="kick">Page Ten &middot; AI Angela</div>
+    <h1>Angela</h1>
+    <div class="sub">She jumped out of her gift box just to talk with you&hellip;</div>
+    <div class="test">Test page &middot; not the live book yet</div>
+  </div>
+  <button id="muteBtn" type="button">SOUND ON</button>
+  <div id="bubble"></div>
+  <div id="typing"><span>Angela is thinking<i></i><i></i><i></i></span></div>
+  <div id="vidWrap">
+    <video id="angelaVid" muted playsinline preload="auto" poster="angela-pic-sitting-slim.jpg"></video>
+    <img id="stillImg" src="angela-pic-sitting-slim.jpg" alt="Angela sitting">
+    <div id="openTap"><span>TAP TO OPEN THE BOX</span></div>
+  </div>
+  <button id="waveBtn" type="button">WAVE HELLO</button>
+  <div id="chatRow">
+    <input id="chatIn" type="text" placeholder="Talk to Angela&hellip;" autocomplete="off" maxlength="500">
+    <button id="sendBtn" type="button">SEND</button>
+  </div>
+  <div id="pgnum">&middot; 10 &middot;</div>
+</div>
+<script>
+(function(){
+"use strict";
+var WORKER_URL="https://angela-sea-a8af.rio12345647.workers.dev";
+var LS_KEY="angela_chat_history";
+var VID={
+  giftbox:"angela-vid-giftbox.mp4",
+  sitting:"angela-vid-sitting.mp4",
+  waving:"angela-vid-waving.mp4",
+  idle:"angela-vid-idle.mp4"
+};
+var FALLBACK="Mew! My words got a little tangled just now \u2014 can you say that again, please?";
+var GREETING="Hello! It\u2019s me \u2014 Angela! I jumped out of my gift box just for you. Shall we talk?";
+
+var $=function(id){return document.getElementById(id);};
+var stage=$("stage"), vid=$("angelaVid"), wrap=$("vidWrap"), bubble=$("bubble"),
+    typing=$("typing"), still=$("stillImg"), openTap=$("openTap"),
+    chatIn=$("chatIn"), sendBtn=$("sendBtn"), muteBtn=$("muteBtn"), waveBtn=$("waveBtn");
+
+/* ---------- fit the 9:16 video to the screen height (Mimi's --s scaler) ---------- */
+var s=1;
+function fit(){
+  var avail=window.innerHeight-230;                 /* header + chat row + margins */
+  var h=wrap.offsetWidth*16/9;
+  s=Math.max(.52,Math.min(1,avail/Math.max(1,h)));
+  wrap.style.transform="translateX(-50%) scale("+s+")";
+  document.documentElement.style.setProperty("--s",s);
+  if(window.__heartsResize) window.__heartsResize();
+}
+window.addEventListener("resize",fit);
+
+/* ---------- memory: localStorage, last 40 kept, last 20 sent ---------- */
+var history=[];
+try{ history=JSON.parse(localStorage.getItem(LS_KEY)||"[]"); if(!Array.isArray(history)) history=[]; }catch(e){ history=[]; }
+function saveHistory(){
+  try{ localStorage.setItem(LS_KEY,JSON.stringify(history.slice(-40))); }catch(e){}
+}
+
+/* ---------- voice: phone speech, Sweet settings (same as Mimi) ---------- */
+var synth=window.speechSynthesis||null, chosenVoice=null, voicesTried=false, soundOn=true;
+function pickVoice(){
+  if(!synth) return;
+  var vs=[]; try{ vs=synth.getVoices()||[]; }catch(e){}
+  if(!vs.length) return;
+  voicesTried=true;
+  var en=vs.filter(function(v){return /^en([-_]|$)/i.test(v.lang||"");});
+  var pool=en.length?en:vs;
+  chosenVoice=pool.filter(function(v){return /female|zira|samantha|aria|jenny|google us english/i.test(v.name||"");})[0]||pool[0];
+}
+if(synth){ pickVoice(); if(synth.addEventListener) synth.addEventListener("voiceschanged",pickVoice); }
+
+var speaking=false, talkTimer=null, speakSeq=0;
+function endSpeak(seq){
+  if(seq!==speakSeq) return;
+  speaking=false; wrap.classList.remove("talking");
+}
+function speak(text){
+  bubble.textContent=text; bubble.classList.add("show");
+  speaking=true; wrap.classList.add("talking");
+  var seq=++speakSeq;
+  clearTimeout(talkTimer);
+  var dur=Math.min(9500,Math.max(1700,text.length*80));
+  talkTimer=setTimeout(function(){ endSpeak(seq); },dur);
+  if(!soundOn||!synth) return;
+  if(!chosenVoice && !voicesTried) pickVoice();
+  try{
+    var u=new SpeechSynthesisUtterance(text);
+    u.pitch=1.62; u.rate=0.95;   /* Sweet voice — same as Mimi (Angela's own voice never separately decided) */
+    if(chosenVoice) u.voice=chosenVoice;
+    u.onend=function(){ endSpeak(seq); };
+    u.onerror=function(){ endSpeak(seq); };
+    synth.cancel(); synth.speak(u); synth.resume();
+  }catch(e){}
+}
+function stopSpeech(){ if(synth){ try{ synth.cancel(); }catch(e){} } speaking=false; wrap.classList.remove("talking"); }
+window.addEventListener("pagehide",stopSpeech);
+document.addEventListener("visibilitychange",function(){ if(document.hidden) stopSpeech(); });
+
+/* ---------- soft floating hearts (Mimi's engine, 14 sprites) ---------- */
+var hearts=(function(){
+  var cv=$("heartsCv"); if(!cv||!cv.getContext) return {start:function(){},resize:function(){}};
+  var ctx=cv.getContext("2d");
+  var W=0,H=0,parts=[],raf=0,running=false,wasRunning=false;
+  var PRM=window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var COLS=["#f7a8c4","#f28bb4","#e95d8f"];
+  var sprites=COLS.map(function(col){
+    var c=document.createElement("canvas"); c.width=c.height=48; var g=c.getContext("2d");
+    g.fillStyle=col; g.beginPath(); g.moveTo(24,42);
+    g.bezierCurveTo(6,28,3,18,8,10); g.bezierCurveTo(12,4,21,6,24,14);
+    g.bezierCurveTo(27,6,36,4,40,10); g.bezierCurveTo(45,18,42,28,24,42); g.fill();
+    return c;
+  });
+  function resize(){ var r=stage.getBoundingClientRect(); W=cv.width=Math.max(1,Math.round(r.width)); H=cv.height=Math.max(1,Math.round(r.height)); }
+  function spawn(anywhere){ return { x:Math.random()*Math.max(1,W), y:anywhere?Math.random()*Math.max(1,H):H+18,
+    s:9+Math.random()*13, v:.22+Math.random()*.35, ph:Math.random()*6.283, sw:.3+Math.random()*.7,
+    a:.32+Math.random()*.4, sp:sprites[(Math.random()*sprites.length)|0] }; }
+  function frame(ts){
+    if(!running) return;
+    ctx.clearRect(0,0,W,H);
+    for(var i=0;i<parts.length;i++){ var p=parts[i];
+      p.y-=p.v; p.x+=Math.sin(ts/1700+p.ph)*p.sw*.4;
+      if(p.y<-22){ parts[i]=spawn(false); continue; }
+      ctx.globalAlpha=p.a; ctx.drawImage(p.sp,p.x-p.s/2,p.y-p.s/2,p.s,p.s);
+    }
+    ctx.globalAlpha=1;
+    raf=requestAnimationFrame(frame);
+  }
+  function start(){ if(running||PRM) return; resize();
+    if(!parts.length){ for(var i=0;i<14;i++) parts.push(spawn(true)); }
+    running=true; raf=requestAnimationFrame(frame); }
+  function stop(){ running=false; if(raf) cancelAnimationFrame(raf); ctx.clearRect(0,0,W,H); }
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden){ wasRunning=running; stop(); }
+    else if(wasRunning){ wasRunning=false; start(); }
+  });
+  window.__heartsResize=function(){ if(running) resize(); };
+  return { start:start, resize:resize, stop:stop };
+})();
+
+/* ---------- video flow: giftbox -> sitting -> idle loop (fade at the seam) ---------- */
+var stageName="giftbox", greeted=false, audioUnlocked=false, idleFadeTimer=null;
+function fadeTo(next,src){
+  wrap.classList.add("fading");
+  setTimeout(function(){
+    vid.src=src; vid.loop=false;
+    vid.play().catch(function(){});
+    wrap.classList.remove("fading");
+    stageName=next;
+  },520);
+}
+function playStage(name){
+  var src=VID[name];
+  if(stageName===name && !vid.paused) return;
+  if(name==="idle"){
+    vid.src=src; vid.loop=false;
+    vid.play().catch(function(){});
+    stageName="idle";
+    return;
+  }
+  fadeTo(name,src);
+}
+vid.addEventListener("ended",function(){
+  if(stageName==="giftbox"){ playStage("sitting"); return; }
+  if(stageName==="sitting"){
+    playStage("idle");
+    setTimeout(greet,700);               /* her hello, once, on the idle loop */
+    return;
+  }
+  if(stageName==="waving"){ playStage("idle"); return; }
+  if(stageName==="idle"){                 /* soft fade-loop: masks the slow zoom jump */
+    wrap.classList.add("fading");
+    setTimeout(function(){
+      try{ vid.currentTime=0; }catch(e){}
+      vid.play().catch(function(){});
+      wrap.classList.remove("fading");
+    },520);
+  }
+});
+vid.addEventListener("error",function(){
+  still.classList.add("show");            /* still fallback if a video cannot play */
+});
+vid.addEventListener("click",function(){   /* tap the video to skip the intro */
+  if(stageName==="giftbox"||stageName==="sitting"){
+    playStage("idle");
+    if(!greeted) setTimeout(greet,700);
+  }
+});
+function greet(){
+  if(greeted) return; greeted=true;
+  playStage("waving");                    /* she waves her hello, then back to idle */
+  if(audioUnlocked){ speak(GREETING); }
+  else{
+    bubble.textContent=GREETING; bubble.classList.add("show");
+    window.__angelaPendingGreet=true;     /* spoken on the first tap, once audio is unlocked */
+  }
+}
+function unlockAudio(){
+  if(audioUnlocked) return; audioUnlocked=true;
+  if(window.__angelaPendingGreet){ window.__angelaPendingGreet=false; speak(GREETING); }
+}
+document.addEventListener("pointerdown",unlockAudio,{once:false});
+openTap.addEventListener("click",function(){
+  openTap.classList.remove("show");
+  unlockAudio();
+  vid.play().catch(function(){});
+});
+waveBtn.addEventListener("click",function(){
+  unlockAudio();
+  if(stageName!=="waving") playStage("waving");
+});
+
+/* ---------- chat: Worker + memory + gentle fallback ---------- */
+var busy=false;
+function showTyping(on){ typing.classList.toggle("show",!!on); }
+async function sendMsg(text){
+  text=(text||"").trim();
+  if(!text||busy) return;
+  busy=true; sendBtn.disabled=true; chatIn.disabled=true;
+  showTyping(true);
+  history.push({role:"user",text:text}); saveHistory();
+  var prior=history.slice(0,history.length-1).slice(-20);   /* Worker appends the new message itself */
+  var reply="";
+  try{
+    var ctl=new AbortController();
+    var to=setTimeout(function(){ ctl.abort(); },25000);
+    var res=await fetch(WORKER_URL,{
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body:JSON.stringify({ message:text, history:prior }),
+      signal:ctl.signal
+    });
+    clearTimeout(to);
+    var data={};
+    try{ data=await res.json(); }catch(e){}
+    if(res.ok && data && typeof data.reply==="string" && data.reply.trim()) reply=data.reply.trim();
+    else console.warn("Angela worker non-OK", res.status, data);
+  }catch(e){
+    console.warn("Angela worker error", e && e.name ? e.name : e);
+  }
+  if(!reply) reply=FALLBACK;
+  history.push({role:"model",text:reply}); saveHistory();
+  showTyping(false);
+  busy=false; sendBtn.disabled=false; chatIn.disabled=false; chatIn.value=""; chatIn.focus();
+  speak(reply);
+}
+sendBtn.addEventListener("click",function(){ unlockAudio(); sendMsg(chatIn.value); });
+chatIn.addEventListener("keydown",function(e){ if(e.key==="Enter"){ unlockAudio(); sendMsg(chatIn.value); } });
+muteBtn.addEventListener("click",function(){
+  soundOn=!soundOn;
+  muteBtn.textContent=soundOn?"SOUND ON":"SOUND OFF";
+  if(!soundOn) stopSpeech();
+});
+
+/* ---------- boot ---------- */
+fit();
+hearts.start();
+vid.src=VID.giftbox;
+var p=vid.play();
+if(p && p.catch) p.catch(function(){ openTap.classList.add("show"); });
+
+/* QA hook (test page only): drive the page from Playwright */
+window.__angela={
+  get stage(){ return stageName; },
+  get history(){ return history.slice(); },
+  get busy(){ return busy; },
+  workerUrl:WORKER_URL,
+  send:function(t){ return sendMsg(t); },
+  playStage:playStage
+};
+})();
+</script>
+</body>
+</html>
