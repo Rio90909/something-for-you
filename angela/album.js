@@ -23,11 +23,15 @@ var PHOTOS = window.ALBUM_PHOTOS || [
 var built=false, petals=null, featEl=null, countEl=null, stripEl=null, cur=0;
 
 function flowerSVG(size){
+  /* a layered rose: outer pink petals, inner deeper petals, rose-red heart */
   var p="";
   for(var i=0;i<5;i++){
-    p+='<ellipse cx="32" cy="18" rx="9" ry="13" transform="rotate('+(i*72)+' 32 32)"/>';
+    p+='<ellipse cx="32" cy="17" rx="10" ry="14" transform="rotate('+(i*72)+' 32 32)" fill="#f7a8c4"/>';
   }
-  return '<svg viewBox="0 0 64 64" aria-hidden="true" fill="rgba(247,168,196,.20)" stroke="#b2843e" stroke-width="2.5">'+p+'<circle cx="32" cy="32" r="6" fill="#f7a8c4" stroke="#b2843e"/></svg>';
+  for(var j=0;j<5;j++){
+    p+='<ellipse cx="32" cy="22" rx="6.5" ry="9.5" transform="rotate('+(j*72+36)+' 32 32)" fill="#f28bb4"/>';
+  }
+  return '<svg viewBox="0 0 64 64" aria-hidden="true" stroke="#b2843e" stroke-width="2">'+p+'<circle cx="32" cy="32" r="5.5" fill="#e95d8f" stroke="#b2843e"/><circle cx="32" cy="32" r="2" fill="#f7c6d9" stroke="none"/></svg>';
 }
 function phHTML(cap, big){
   return '<div class="al-ph">'+flowerSVG(big?64:22)+'<div class="al-cap">'+(big?"Her photo<br>will bloom here":cap)+'</div></div>';
@@ -43,7 +47,7 @@ function build(){
   h+='<div class="al-head"><div class="al-kick">&middot; Page Seven &middot; Her Album</div>';
   h+='<div class="al-title">Pictures of You</div>';
   h+='<div class="al-sub">Every picture Shaheer shares will bloom here</div></div>';
-  h+='<div class="al-feature" id="alFeature"><div class="al-ribbon"><span class="al-bow"><i></i><i></i><b></b></span></div></div>';
+  h+='<div class="al-feature" id="alFeature"><div class="al-ribbon"><span class="al-bow"><i></i><i></i><b></b><span class="al-rose">'+flowerSVG()+'</span></span></div></div>';
   h+='<div class="al-count" id="alCount"></div>';
   h+='<div class="al-strip" id="alStrip"></div>';
   h+='<div class="al-note">Tap a photo to see it big.</div>';
