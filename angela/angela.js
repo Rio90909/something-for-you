@@ -1,4 +1,4 @@
-/* Angela — page 9 of the Shaheer gift book (lazy-loaded with angela.css).
+/* Angela — page 10 of the Shaheer gift book (lazy-loaded with angela.css).
    Full-screen: the video IS the page, edge-to-edge, no box. The sitting
    picture is background-removed (angela-pic-sitting-cut-slim.png) so she
    blends into the pink page instead of looking pasted.
@@ -69,7 +69,7 @@ function build(){
   var h='';
   h+='<div class="ag-wash"></div><div class="ag-vig"></div>';
   h+='<canvas class="ag-hearts" id="agHeartsCv"></canvas>';
-  h+='<div class="ag-head"><div class="ag-kick">Page Nine &middot; AI Angela</div><h1>Angela</h1><div class="ag-sub">She jumped out of her gift box just to talk with you&hellip;</div>'+(TEST?'<div class="ag-test">Test page &middot; not the live book yet</div>':'')+'</div>';
+  h+='<div class="ag-head"><div class="ag-kick">Page Ten &middot; AI Angela</div><h1>Angela</h1><div class="ag-sub">She jumped out of her gift box just to talk with you&hellip;</div>'+(TEST?'<div class="ag-test">Test page &middot; not the live book yet</div>':'')+'</div>';
   h+='<button class="ag-mute" id="agMuteBtn" type="button">SOUND ON</button>';
   h+='<div class="ag-bubble" id="agBubble"></div>';
   h+='<div class="ag-typing" id="agTyping"><span>Angela is thinking<i></i><i></i><i></i></span></div>';
