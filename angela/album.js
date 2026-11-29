@@ -1,7 +1,11 @@
-/* Pictures album — page 7 of the Shaheer gift book (lazy-loaded with album.css).
-   Five beautiful placeholder frames, waiting for Shaheer's photos.
-   Tap a frame: a soft heart burst + a gentle lift. No photos are faked —
-   each frame honestly says her photo will live there.
+/* Pictures album — page 7, Royal Gallery (lazy-loaded with album.css).
+   One BIG feature photo on top, filmstrip below with the purple ribbon
+   weaving through it. Tap a filmstrip photo to feature it; tap the big
+   photo for a heart burst. Soft pink wash behind the photos, rose petals
+   drifting — a breeze stirs them when you scroll the strip or pick a photo.
+   Photos come from window.ALBUM_PHOTOS (set by the admin panel later) or
+   from the PHOTOS list below — any count, all shown. Until Shaheer uploads,
+   every frame is an honest placeholder: her photo will bloom here.
    Exposes window.__album = { enter, exit }.
 */
 (function(){
@@ -9,52 +13,128 @@
 var page=document.getElementById("pageAlbum");
 if(!page) return;
 
-var built=false, hearts=null;
-var TINTS=[
-  "linear-gradient(160deg,#fdeef3,#f8dce6)",
-  "linear-gradient(160deg,#fdf6ea,#f6e8d2)",
-  "linear-gradient(160deg,#fbe3ec,#f9d2de)",
-  "linear-gradient(160deg,#fef3e2,#fbe8c8)",
-  "linear-gradient(160deg,#f3e8f7,#ead9f2)"
+var PHOTOS = window.ALBUM_PHOTOS || [
+  {cap:"Her photo"},
+  {cap:"Her photo"},
+  {cap:"Her photo"},
+  {cap:"Her photo"},
+  {cap:"Her photo"}
 ];
-var HEART='<svg class="al-heart" viewBox="0 0 120 116" aria-hidden="true"><path d="M60 108 C30 84 8 62 8 38 C8 18 22 6 38 6 C50 6 58 12 60 20 C62 12 70 6 82 6 C98 6 112 18 112 38 C112 62 90 84 60 108Z" fill="none" stroke="#b2843e" stroke-width="4"/></svg>';
+var built=false, petals=null, featEl=null, countEl=null, stripEl=null, cur=0;
+
+function flowerSVG(size){
+  var p="";
+  for(var i=0;i<5;i++){
+    p+='<ellipse cx="32" cy="18" rx="9" ry="13" transform="rotate('+(i*72)+' 32 32)"/>';
+  }
+  return '<svg viewBox="0 0 64 64" aria-hidden="true" fill="rgba(247,168,196,.20)" stroke="#b2843e" stroke-width="2.5">'+p+'<circle cx="32" cy="32" r="6" fill="#f7a8c4" stroke="#b2843e"/></svg>';
+}
+function phHTML(cap, big){
+  return '<div class="al-ph">'+flowerSVG(big?64:22)+'<div class="al-cap">'+(big?"Her photo<br>will bloom here":cap)+'</div></div>';
+}
+function photoHTML(ph, big){
+  if(ph && ph.src) return '<img src="'+ph.src+'" alt="Her photo">';
+  return phHTML(ph?ph.cap:"Her photo", big);
+}
 
 function build(){
   if(built) return; built=true;
-  var h='<canvas class="al-hearts" id="alHeartsCv"></canvas>';
-  h+='<div class="al-head"><div class="al-kick">&middot; Chapter Seven &middot;</div>';
+  var h='<canvas class="al-petals" id="alPetalsCv"></canvas>';
+  h+='<div class="al-head"><div class="al-kick">&middot; Page Seven &middot; Her Album</div>';
   h+='<div class="al-title">Pictures of You</div>';
-  h+='<div class="al-sub">Five little windows &mdash; waiting for her photos</div></div>';
-  h+='<div class="al-grid" id="alGrid"></div>';
-  h+='<div class="al-note">Tap a frame &mdash; her pictures will bloom here soon.</div>';
+  h+='<div class="al-sub">Every picture Shaheer shares will bloom here</div></div>';
+  h+='<div class="al-feature" id="alFeature"><div class="al-ribbon"><span class="al-bow"><i></i><i></i><b></b></span></div></div>';
+  h+='<div class="al-count" id="alCount"></div>';
+  h+='<div class="al-strip" id="alStrip"></div>';
+  h+='<div class="al-note">Tap a photo to see it big.</div>';
+  h+='<div class="al-from">&mdash; Someone who adores you</div>';
   page.insertAdjacentHTML("beforeend", h);
-  var grid=document.getElementById("alGrid");
-  for(var i=0;i<5;i++){
-    var f=document.createElement("div");
-    f.className="al-frame"+(i===4?" wide":"");
-    f.style.background=TINTS[i];
-    f.innerHTML='<div class="al-num">&middot; '+(i+1)+' &middot;</div>'+HEART+'<div class="al-cap">Your photo<br>will live here</div>';
-    (function(fr){
-      fr.addEventListener("click", function(e){
-        fr.classList.add("lift");
-        setTimeout(function(){ fr.classList.remove("lift"); }, 320);
-        if(window.burst) window.burst(e.clientX, e.clientY, 8);
-      });
-    })(f);
-    grid.appendChild(f);
+  featEl=document.getElementById("alFeature");
+  countEl=document.getElementById("alCount");
+  stripEl=document.getElementById("alStrip");
+  for(var i=0;i<PHOTOS.length;i++){
+    var t=document.createElement("div");
+    t.className="al-thumb";
+    t.innerHTML=photoHTML(PHOTOS[i], false);
+    (function(idx, el){
+      el.addEventListener("click", function(){ show(idx, true); if(petals&&petals.breeze) petals.breeze(.6); });
+    })(i, t);
+    stripEl.appendChild(t);
   }
+  /* scrolling the filmstrip stirs a breeze through the petals */
+  var lastSL=0;
+  stripEl.addEventListener("scroll", function(){
+    var d=stripEl.scrollLeft-lastSL; lastSL=stripEl.scrollLeft;
+    if(d&&petals&&petals.breeze) petals.breeze(d*.06);
+  }, {passive:true});
+  featEl.addEventListener("click", function(e){
+    featEl.classList.remove("swap"); void featEl.offsetWidth;
+    if(window.burst) window.burst(e.clientX, e.clientY, 10);
+  });
+  show(0, false);
+}
+
+/* ---------- soft drifting rose petals (canvas, transform-free draw) ---------- */
+var petals=(function(){
+  var cv=null, ctx=null, W=0, H=0, parts=[], raf=0, running=false, wasRunning=false, wind=0;
+  var PRM=window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var COLS=["#f7a8c4","#f28bb4","#e95d8f","#c58ce0","#9b59b6"];
+  function resize(){ if(!cv) return; var r=page.getBoundingClientRect(); W=cv.width=Math.max(1,Math.round(r.width)); H=cv.height=Math.max(1,Math.round(r.height)); }
+  function spawn(anywhere){ return { x:Math.random()*Math.max(1,W), y:anywhere?Math.random()*Math.max(1,H):-14,
+    s:8+Math.random()*10, v:.25+Math.random()*.4, ph:Math.random()*6.283, sw:.3+Math.random()*.7,
+    a:.35+Math.random()*.35, rot:Math.random()*6.283, vr:(Math.random()-.5)*.01,
+    col:COLS[(Math.random()*COLS.length)|0] }; }
+  function frame(ts){
+    if(!running) return;
+    ctx.clearRect(0,0,W,H);
+    wind*=.94; if(Math.abs(wind)<.01) wind=0;
+    for(var i=0;i<parts.length;i++){ var p=parts[i];
+      p.y+=p.v; p.x+=Math.sin(ts/1600+p.ph)*p.sw*.4+wind; p.rot+=p.vr;
+      if(p.y>H+16){ parts[i]=spawn(false); continue; }
+      ctx.save(); ctx.globalAlpha=p.a; ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.fillStyle=p.col; ctx.beginPath(); ctx.ellipse(0,0,p.s*.55,p.s,0,0,6.283); ctx.fill(); ctx.restore();
+    }
+    ctx.globalAlpha=1;
+    raf=requestAnimationFrame(frame);
+  }
+  function start(){
+    if(running||PRM) return;
+    if(!cv){ cv=document.getElementById("alPetalsCv"); if(!cv||!cv.getContext) return; ctx=cv.getContext("2d"); }
+    resize();
+    if(!parts.length){ for(var i=0;i<16;i++) parts.push(spawn(true)); }
+    running=true; raf=requestAnimationFrame(frame);
+  }
+  function stop(){ running=false; if(raf) cancelAnimationFrame(raf); if(ctx) ctx.clearRect(0,0,W,H); }
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden){ wasRunning=running; stop(); }
+    else if(wasRunning){ wasRunning=false; start(); }
+  });
+  return { start:start, stop:stop,
+    breeze:function(d){ wind=Math.max(-2,Math.min(2,wind+d)); } };
+})();
+
+function show(i, animate){
+  if(!PHOTOS.length) return;
+  cur=((i%PHOTOS.length)+PHOTOS.length)%PHOTOS.length;
+  var apply=function(){
+    featEl.querySelectorAll(".al-ph,img").forEach(function(n){ n.remove(); });
+    featEl.insertAdjacentHTML("beforeend", photoHTML(PHOTOS[cur], true));
+    countEl.textContent="\u00b7 "+(cur+1)+" of "+PHOTOS.length+" \u00b7";
+    stripEl.querySelectorAll(".al-thumb").forEach(function(t,ix){ t.classList.toggle("active", ix===cur); });
+  };
+  if(animate){
+    featEl.classList.add("swap");
+    setTimeout(function(){ apply(); featEl.classList.remove("swap"); }, 180);
+  } else apply();
 }
 
 function enter(){
   build();
   if(page.style.display==="none"||!page.style.display) page.style.display="flex";
-  if(window.makeHearts && !hearts){
-    try{ hearts=window.makeHearts(document.getElementById("alHeartsCv")); }catch(e){ hearts=null; }
-  }
-  if(hearts) hearts.start();
+  petals.start();
 }
 function exit(){
-  if(hearts) hearts.stop();
+  petals.stop();
 }
 
 window.__album={ enter:enter, exit:exit };
