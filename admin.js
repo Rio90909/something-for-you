@@ -22,7 +22,10 @@ var PAGES=[
  F("global.musicTitle","Music title",""),
  F("global.backLabel","Back button label","← Back"),
  F("global.nextLabel","Next button label","Next →"),
- F("global.coverBackLabel","Page 2 back label","← Cover")]},
+ F("global.coverBackLabel","Page 2 back label","← Cover"),
+ F("global.timerEnabled","Birthday timer lock (on/off)","on"),
+ F("global.timerTarget","Timer opens at (Pakistan time)","2026-12-04T00:00:00+05:00"),
+ F("global.timerTestSeconds","Timer test seconds (0 = off, 30 = test)","0")]},
 {id:"cover",num:"PAGE 1",name:"Cover",sub:"The book cover and its open button.",photo:"cover.photo",fields:[
  F("cover.title","Book title","Something for You"),
  F("cover.openText","Open button text","Open Your Surprise"),
