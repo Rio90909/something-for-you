@@ -4209,5 +4209,57 @@
 </script>
 <script src="firebase-config.js"></script>
 <script src="content-loader.js"></script>
+
+<style>
+#birthdayLock{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;background:radial-gradient(circle at 50% 32%,rgba(255,200,115,.34),transparent 55%),linear-gradient(180deg,#2a0f1e,#160812 70%);color:#ffe9bd;font-family:'Playfair Display',serif}
+#birthdayLock .blSmall{font-family:'Jost',sans-serif;letter-spacing:.34em;text-transform:uppercase;font-size:12px;color:#f3c96b}
+#birthdayLock h1{font-size:42px;line-height:1.12;margin:16px 0 8px;font-weight:600}
+#birthdayLock .blTimer{font-size:64px;font-weight:700;letter-spacing:.06em;margin:22px 0 6px;color:#fff3d6;text-shadow:0 0 34px rgba(255,190,100,.55)}
+#birthdayLock .blSub{font-family:'Great Vibes',cursive;font-size:30px;color:#f3c96b}
+#birthdayLock button{margin-top:30px;border:1px solid rgba(255,220,160,.75);background:linear-gradient(180deg,#8a2b4a,#5c1830);color:#ffe9bd;border-radius:999px;padding:16px 34px;font-family:'Jost',sans-serif;letter-spacing:.22em;text-transform:uppercase;font-size:14px;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.4)}
+</style>
+<div id="birthdayLock" style="display:none">
+  <div class="blSmall">A surprise is waiting</div>
+  <h1 id="blTitle">Your Birthday Book<br>Opens At Midnight</h1>
+  <div class="blTimer" id="blTimer">--:--:--</div>
+  <div class="blSub" id="blSub">counting every second for you</div>
+  <button id="blOpen" type="button" style="display:none">Open Your Book</button>
+</div>
+<script>
+(function(){
+  var target = new Date('2026-12-04T00:00:00+05:00').getTime();
+  var lock = document.getElementById('birthdayLock');
+  var timer = document.getElementById('blTimer');
+  var title = document.getElementById('blTitle');
+  var sub = document.getElementById('blSub');
+  var btn = document.getElementById('blOpen');
+  var openedOnce = false;
+  try{ openedOnce = localStorage.getItem('birthdayBookOpened') === '1'; }catch(e){}
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function tick(){
+    var left = target - Date.now();
+    if (left > 0){
+      lock.style.display = 'flex';
+      var sec = Math.floor(left/1000);
+      timer.textContent = pad(Math.floor(sec/3600)) + ':' + pad(Math.floor(sec%3600/60)) + ':' + pad(sec%60);
+      setTimeout(tick, 250);
+    } else if (!openedOnce){
+      lock.style.display = 'flex';
+      title.innerHTML = 'Happy Birthday!';
+      timer.textContent = '12:00 AM';
+      sub.textContent = 'your book is ready for you';
+      btn.style.display = 'block';
+    } else {
+      lock.style.display = 'none';
+    }
+  }
+  btn.addEventListener('click', function(){
+    try{ localStorage.setItem('birthdayBookOpened','1'); }catch(e){}
+    lock.style.display = 'none';
+    window.scrollTo(0,0);
+  });
+  tick();
+})();
+</script>
 </body>
 </html>
