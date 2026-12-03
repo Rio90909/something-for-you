@@ -1392,35 +1392,24 @@
     o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(musicGain || actx.destination);
     o1.start(t); o2.start(t); o1.stop(t+len+.1); o2.stop(t+len+.1);
   }
+  var bookMusicAudio=null;
   function startMusic(){
     if (!musicWanted || musicTimer) return;
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === 'suspended') actx.resume();
-    if (!musicGain){ musicGain=actx.createGain(); musicGain.gain.value=1; musicGain.connect(actx.destination); }
-    trackIdx=0; noteIdx=0; musicNext=actx.currentTime+.1; trackStart=musicNext;
-    musicTimer=setInterval(function(){
-      var now=actx.currentTime;
-      if (now - trackStart > 30 && musicNext <= now + .65){
-        trackIdx=(trackIdx+1)%TRACKS.length; noteIdx=0; musicNext=now+.35; trackStart=musicNext;
-        musicGain.gain.cancelScheduledValues(now);
-        musicGain.gain.setValueAtTime(musicGain.gain.value, now);
-        musicGain.gain.linearRampToValueAtTime(.15, now+.3);
-        musicGain.gain.linearRampToValueAtTime(1, musicNext+.5);
-      }
-      while (musicNext < now + .6){
-        var tr=TRACKS[trackIdx];
-        if (noteIdx >= tr.n.length){
-          trackIdx=(trackIdx+1)%TRACKS.length; noteIdx=0;
-          musicNext=Math.max(musicNext+.8, now+.1); trackStart=musicNext;
-          continue;
-        }
-        var s=tr.n[noteIdx++]; var dur=s[1]*tr.b;
-        if (s[0]) boxNote(NOTE[s[0]], musicNext, dur);
-        musicNext += dur;
-      }
-    }, 200);
+    if (!bookMusicAudio){
+      bookMusicAudio=new Audio('quiet-birthday-night.mp3?v=1');
+      bookMusicAudio.loop=true;
+      bookMusicAudio.preload='auto';
+      bookMusicAudio.volume=.55;
+      window.__bookMusicAudio=bookMusicAudio;
+    }
+    musicTimer='file';
+    var pr=bookMusicAudio.play();
+    if (pr && pr.catch) pr.catch(function(){ musicTimer=null; });
   }
-  function stopMusic(){ if (musicTimer){ clearInterval(musicTimer); musicTimer=null; } }
+  function stopMusic(){
+    if (bookMusicAudio) bookMusicAudio.pause();
+    musicTimer=null;
+  }
   document.getElementById('musicBtn').addEventListener('click', function(){
     musicWanted=!musicWanted;
     this.classList.toggle('muted', !musicWanted);
@@ -2255,7 +2244,9 @@
        fade its gain out, then stop its scheduler (the garden does the
        same dance when it takes over the book's music). */
     function silenceBookMusic(){
-      if (!actx || !musicTimer) return;
+      if (!musicTimer) return;
+      if (window.__bookMusicAudio) window.__bookMusicAudio.pause();
+      if (!actx) { musicTimer=null; return; }
       if (musicGain){
         try{
           musicGain.gain.cancelScheduledValues(actx.currentTime);
