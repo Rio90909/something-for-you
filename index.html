@@ -1449,7 +1449,6 @@
       setTimeout(function(){ views.forEach(function(v){ if (v.el !== behind) v.el.classList.remove('g5behind'); }); }, 90);
       var sn = document.getElementById('g5spotName'); sn.style.opacity = '0';
       setTimeout(function(){ sn.textContent = SPOTNAMES[cur]; sn.style.opacity = '1'; }, 420);
-      if (cur + 1 < 5) ensureVid(views[cur + 1]);
       playCur();
       if (cur === 4 && !arrived){ arrived = true; setTimeout(function(){ showPill('You reached the heart of the forest \u2014 this whole place belongs to you \uD83D\uDC90', true); var b = centerOf(document.getElementById('g5bq')); burst5(b.x, b.y + 10, 14); }, 1300); }
     }
@@ -1470,7 +1469,7 @@
     function enterGarden(){
       gardenOn = true; window.__gardenOn = true;
       layout();
-      ensureVid(views[0]); if (views[1]) ensureVid(views[1]);
+      ensureVid(views[0]); /* do not preload next spot: decoding two videos froze phone */
       playCur();
       /* No wind sound on the flower page any more (new 10-page plan):
          the book music simply keeps playing. */
@@ -1558,7 +1557,7 @@
       count++;
       document.getElementById('g5bqN').textContent = count;
       document.getElementById('g5hint').style.opacity = '0';
-      burst5(x, y, 9);
+      burst5(x, y, 6);
       var bq = centerOf(document.getElementById('g5bq'));
       var p = document.createElement('div'); p.className = 'plusone5'; p.textContent = '\uD83C\uDF39'; p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.transform = 'translate(-50%,-50%)'; page5.appendChild(p);
       p.animate([{ left: x + 'px', top: y + 'px', transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { left: bq.x + 'px', top: bq.y + 'px', transform: 'translate(-50%,-50%) scale(.5)', opacity: .8 }], { duration: 700, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = function(){ p.remove(); };
