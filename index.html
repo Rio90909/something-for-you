@@ -1219,6 +1219,7 @@
   document.getElementById('nextBtn14').addEventListener('click', function(){
     if (turning) return; turning=true;
     if (window.__ending14) window.__ending14.exitBack();
+    try{ localStorage.setItem('bookFinishedAngela','1'); }catch(e){}
     pageAngelaEl.style.display='block';
     loadAngela(function(){ if (window.__angela) window.__angela.enter(); });
     page14El.classList.add('turning');
@@ -1227,6 +1228,17 @@
       turning=false;
     }, 990);
   });
+  /* After book ended once, reopening starts at Angela always */
+  try{
+    if (localStorage.getItem('bookFinishedAngela') === '1'){
+      opened = true;
+      coverEl.style.display='none';
+      page2El.style.display='none';
+      pageAngelaEl.style.display='block';
+      loadAngela(function(){ if (window.__angela) window.__angela.enter(); });
+      document.addEventListener('pointerdown', function onceMusic(){ startMusic(); document.removeEventListener('pointerdown', onceMusic); });
+    }
+  }catch(e){}
   document.getElementById('backBtnAngela').addEventListener('click', function(){
     if (turning) return; turning=true;
     if (window.__angela) window.__angela.exit();
