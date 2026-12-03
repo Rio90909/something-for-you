@@ -139,6 +139,20 @@ var soundOn=true;
    speech is gone completely. */
 var gemAudio=null;
 function stopGeminiVoice(){ if(gemAudio){ try{ gemAudio.pause(); }catch(e){} gemAudio=null; } }
+
+function pcmToWavUri(b64, mime){
+  var rate=24000; var m=/rate=(\d+)/.exec(mime||""); if(m) rate=parseInt(m[1],10);
+  var bin=atob(b64), len=bin.length, buf=new ArrayBuffer(44+len), v=new DataView(buf);
+  function ws(o,str){ for(var i=0;i<str.length;i++) v.setUint8(o+i,str.charCodeAt(i)); }
+  ws(0,"RIFF"); v.setUint32(4,36+len,true); ws(8,"WAVEfmt "); v.setUint32(16,16,true);
+  v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,rate,true);
+  v.setUint32(28,rate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
+  ws(36,"data"); v.setUint32(40,len,true);
+  for(var i=0;i<len;i++) v.setUint8(44+i,bin.charCodeAt(i));
+  var bytes=new Uint8Array(buf), out="";
+  for(var j=0;j<bytes.length;j+=8192) out+=String.fromCharCode.apply(null,bytes.subarray(j,j+8192));
+  return "data:audio/wav;base64,"+btoa(out);
+}
 function playGeminiVoice(text, seq){
   if(!soundOn) return;
   stopGeminiVoice();
@@ -147,10 +161,10 @@ function playGeminiVoice(text, seq){
   .then(function(r){ if(!r.ok) throw new Error("tts "+r.status); return r.json(); })
   .then(function(d){
     if(!d || !d.audio || seq!==speakSeq) return;
-    var a=new Audio("data:"+(d.mime||"audio/wav")+";base64,"+d.audio);
+    var a=new Audio(/pcm|L16/i.test(d.mime||"") ? pcmToWavUri(d.audio,d.mime) : "data:"+(d.mime||"audio/wav")+";base64,"+d.audio);
     gemAudio=a;
     a.onended=function(){ gemAudio=null; endSpeak(seq); };
-    a.onerror=function(){ gemAudio=null; endSpeak(seq); };
+    a.onerror=function(){ gemAudio=null; playPhoneVoice(text, seq); };
     var p=a.play(); if(p && p.catch) p.catch(function(){ gemAudio=null; });
   })
   .catch(function(){ if(seq===speakSeq) playPhoneVoice(text, seq); });
