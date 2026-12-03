@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Birthday Book — Admin Panel</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<div id="lock">
+  <div class="lockcard">
+    <h2>Admin Panel</h2>
+    <p>This page is hidden — it only opens by direct link and is never linked from the book.</p>
+    <p><b>Password lock placeholder:</b> a hidden link alone is not secure. The real password lock will come with Firebase Auth when Firebase is added. This prototype button is not security.</p>
+    <button class="primary" id="lockContinue" type="button">Continue to prototype</button>
+  </div>
+</div>
+
+<header>
+  <h1>Birthday Book Admin</h1>
+  <div class="sub">Edit every text, photo and song. Draft saves in this browser. Firebase save/load turn on after config is pasted in firebase-config.js.</div>
+  <div class="toolbar">
+    <button class="primary" id="saveDraft" type="button">Save draft</button>
+    <button id="exportJson" type="button">Export JSON</button>
+    <label class="filebtn" for="importFile">Import JSON</label>
+    <input id="importFile" type="file" accept="application/json" class="hidden">
+    <button id="firebaseSave" type="button" disabled>Save to Firebase</button>
+    <button id="firebaseLoad" type="button" disabled>Load from Firebase</button>
+    <button id="resetAll" type="button">Reset to book texts</button>
+  </div>
+  <div class="status" id="status"></div>
+</header>
+
+<main id="form">
+  <section>
+    <h2>Global</h2>
+    <p class="note">Used across the book. Music plays on every page.</p>
+    <label>Sender name</label><input type="text" data-field="global.sender" value="Someone who adores you">
+    <label>Music title</label><input type="text" data-field="global.musicTitle" value="">
+    <label>Music file (upload later to Firebase Storage)</label><input type="file" accept="audio/*" data-file="global.musicFile">
+  </section>
+
+  <section>
+    <h2>Page 1 — Cover</h2>
+    <label>Book title</label><input type="text" data-field="cover.title" value="Something for You">
+    <label>Open button text</label><input type="text" data-field="cover.openText" value="Open Your Surprise">
+    <label>Cover photo</label><input type="file" accept="image/*" data-file="cover.photo">
+  </section>
+
+  <section>
+    <h2>Page 2 — Dedication</h2>
+    <label>Dedication text</label><textarea data-field="dedication.text">This little book was made for one person only…</textarea>
+  </section>
+
+  <section>
+    <h2>Page 3 — Belongs to Princess</h2>
+    <label>Small line</label><input type="text" data-field="belongs.small" value="This book belongs to">
+    <label>Her name</label><input type="text" data-field="belongs.name" value="Princess">
+    <label>Lines under name</label><textarea data-field="belongs.lines">Made for your birthday — because today deserved more than a message.</textarea>
+    <label>From line</label><input type="text" data-field="belongs.from" value="From — Someone who adores you · 2026">
+  </section>
+
+  <section>
+    <h2>Page 4 — Flower</h2>
+    <label>Title</label><input type="text" data-field="flower.title" value="The Endless Forest">
+    <label>Place name</label><input type="text" data-field="flower.spot" value="The Rose Path">
+    <label>Hint</label><input type="text" data-field="flower.hint" value="Tap the roses to gather them · walk deeper">
+    <label>Flower messages (one per line)</label><textarea data-field="flower.messages" placeholder="One sweet message per line"></textarea>
+  </section>
+
+  <section>
+    <h2>Page 5 — Reasons You're Special</h2>
+    <label>Title</label><input type="text" data-field="reasons.title" value="Reasons You Are Special">
+    <label>Reason 1</label><textarea data-field="reasons.1">Because your smile turns an ordinary day into a celebration.</textarea>
+    <label>Reason 2</label><textarea data-field="reasons.2">Because you listen with your whole heart — and everyone feels it.</textarea>
+    <label>Reason 3</label><textarea data-field="reasons.3">Because your kindness is quiet, and it changes every room you enter.</textarea>
+    <label>Reason 4</label><textarea data-field="reasons.4">Because you dream out loud — and you make others believe too.</textarea>
+    <label>Reason 5</label><textarea data-field="reasons.5">Because you are you. That is the whole reason.</textarea>
+  </section>
+
+  <section>
+    <h2>Page 6 — Cake</h2>
+    <label>Title</label><input type="text" data-field="cake.title" value="Happy Birthday">
+    <label>Wish hint</label><input type="text" data-field="cake.hint" value="Make a wish, then blow them out">
+    <label>Line after candles</label><textarea data-field="cake.letterLine">Now someone has written you real words — go and open your letter.</textarea>
+  </section>
+
+  <section>
+    <h2>Page 7 — Pictures Album</h2>
+    <p class="note">Birthday girl's photos only. Captions save in the draft now; photo files upload to Firebase Storage later.</p>
+    <label>Title</label><input type="text" data-field="album.title" value="Pictures of You">
+    <label>Subtitle</label><input type="text" data-field="album.sub" value="Every picture Shaheer shares will bloom here">
+    <div id="albumSlots"></div>
+  </section>
+
+  <section>
+    <h2>Page 8 — The Letter</h2>
+    <label>Whisper line</label><input type="text" data-field="letter.whisper" value="Some words are better kept in a letter.">
+    <label>Letter text</label><textarea data-field="letter.body" style="min-height:180px" placeholder="Write the full letter here"></textarea>
+    <label>Signature</label><input type="text" data-field="letter.signature" value="— Someone who adores you.">
+  </section>
+
+  <section>
+    <h2>Page 9 — Last Page</h2>
+    <label>Ending heading</label><input type="text" data-field="last.heading" value="">
+    <label>Gift pop-up text</label><input type="text" data-field="last.gift" value="Your special gift is waiting — tap to open it">
+    <label>From line</label><input type="text" data-field="last.from" value="Someone who adores you">
+  </section>
+
+  <section>
+    <h2>Page 10 — AI Angela</h2>
+    <label>Subtitle</label><input type="text" data-field="angela.sub" value="She jumped out of her gift box just to talk with you…">
+    <label>Greeting</label><textarea data-field="angela.greeting">Hello! It's me — Angela! I jumped out of my gift box just for you. Shall we talk?</textarea>
+    <label>Prize greeting</label><textarea data-field="angela.prizeGreeting">Hello! I'm Angela — your special prize!</textarea>
+    <label>Chat placeholder</label><input type="text" data-field="angela.placeholder" value="Talk to Angela…">
+    <label>Wink message</label><textarea data-field="angela.wink">My wink video is being made — I'll wink for you very soon!</textarea>
+    <label>Voice file (optional upload later)</label><input type="file" accept="audio/*" data-file="angela.voiceFile">
+  </section>
+</main>
+
+<script src="firebase-config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

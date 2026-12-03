@@ -1,0 +1,110 @@
+"use strict";
+/* Birthday Book admin prototype.
+   - Draft: localStorage in this browser.
+   - Export/Import: JSON file.
+   - Firebase: disabled until window.FIREBASE_CONFIG (firebase-config.js)
+     has apiKey + projectId. Then Save/Load use Firestore doc book/content.
+   - Photo/music files: names are recorded in the draft; real uploads go
+     to Firebase Storage in the next step. Nothing here edits the live book. */
+
+var DRAFT_KEY = "shaheer-book-admin-draft-v1";
+var statusEl = document.getElementById("status");
+function say(msg){ statusEl.textContent = msg; }
+
+/* Album slots (8) */
+var slots = document.getElementById("albumSlots");
+for (var i = 1; i <= 8; i++) {
+  var d = document.createElement("div");
+  d.className = "slot";
+  d.innerHTML = "<b>Photo " + i + "</b>" +
+    '<label>Caption</label><input type="text" data-field="album.photo' + i + '.caption" value="Her photo">' +
+    '<label>Photo file</label><input type="file" accept="image/*" data-file="album.photo' + i + '.file">' +
+    '<img alt="">';
+  slots.appendChild(d);
+}
+/* Photo preview (local only, not saved) */
+document.querySelectorAll('input[type=file][accept="image/*"]').forEach(function(inp){
+  inp.addEventListener("change", function(){
+    var img = inp.parentElement.querySelector("img");
+    if (img && inp.files[0]) { img.src = URL.createObjectURL(inp.files[0]); img.style.display = "block"; }
+  });
+});
+
+function collect(){
+  var data = { version: 1, savedAt: new Date().toISOString(), fields: {}, files: {} };
+  document.querySelectorAll("[data-field]").forEach(function(el){ data.fields[el.dataset.field] = el.value; });
+  document.querySelectorAll("[data-file]").forEach(function(el){
+    if (el.files && el.files[0]) data.files[el.dataset.file] = el.files[0].name;
+  });
+  return data;
+}
+function apply(data){
+  if (!data || !data.fields) throw new Error("Not a valid admin JSON");
+  document.querySelectorAll("[data-field]").forEach(function(el){
+    if (Object.prototype.hasOwnProperty.call(data.fields, el.dataset.field)) el.value = data.fields[el.dataset.field];
+  });
+}
+
+/* Lock placeholder — NOT security. Real lock = Firebase Auth later. */
+document.getElementById("lockContinue").addEventListener("click", function(){
+  document.getElementById("lock").classList.add("hidden");
+});
+
+/* Draft */
+document.getElementById("saveDraft").addEventListener("click", function(){
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(collect()));
+  say("Draft saved in this browser.");
+});
+try {
+  var saved = localStorage.getItem(DRAFT_KEY);
+  if (saved) { apply(JSON.parse(saved)); say("Draft loaded from this browser."); }
+} catch(e) { /* fresh start */ }
+
+/* Export / Import */
+document.getElementById("exportJson").addEventListener("click", function(){
+  var blob = new Blob([JSON.stringify(collect(), null, 2)], {type:"application/json"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "birthday-book-content.json"; a.click();
+  URL.revokeObjectURL(a.href); say("JSON exported.");
+});
+document.getElementById("importFile").addEventListener("change", function(e){
+  var f = e.target.files[0]; if (!f) return;
+  f.text().then(function(t){ apply(JSON.parse(t)); say("JSON imported. Press Save draft to keep it."); })
+   .catch(function(){ say("Import failed — that file is not valid admin JSON."); });
+});
+document.getElementById("resetAll").addEventListener("click", function(){
+  localStorage.removeItem(DRAFT_KEY); location.reload();
+});
+
+/* Firebase (ready, disabled until config is pasted) */
+function firebaseReady(){
+  var c = window.FIREBASE_CONFIG || {};
+  return !!(c.apiKey && c.projectId && c.apiKey.indexOf("FAKE") !== 0 && c.projectId.indexOf("FAKE") !== 0);
+}
+var fbSave = document.getElementById("firebaseSave");
+var fbLoad = document.getElementById("firebaseLoad");
+if (firebaseReady()) {
+  fbSave.disabled = false; fbLoad.disabled = false;
+  say("Firebase config found. Save/Load are on. Real password lock still needs Firebase Auth.");
+} else {
+  say("Firebase not configured yet — paste config in firebase-config.js to enable Save/Load.");
+}
+async function firestore(){
+  var appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+  var fsMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+  var app = appMod.initializeApp(window.FIREBASE_CONFIG);
+  var db = fsMod.getFirestore(app);
+  var ref = fsMod.doc(db, window.FIREBASE_BOOK_DOC.collection, window.FIREBASE_BOOK_DOC.document);
+  return { fsMod: fsMod, ref: ref };
+}
+fbSave.addEventListener("click", async function(){
+  try { var f = await firestore(); await f.fsMod.setDoc(f.ref, collect()); say("Saved to Firebase."); }
+  catch(e){ say("Firebase save failed: " + e.message); }
+});
+fbLoad.addEventListener("click", async function(){
+  try {
+    var f = await firestore(); var snap = await f.fsMod.getDoc(f.ref);
+    if (!snap.exists()) { say("No saved content in Firebase yet."); return; }
+    apply(snap.data()); say("Loaded from Firebase.");
+  } catch(e){ say("Firebase load failed: " + e.message); }
+});
