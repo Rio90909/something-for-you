@@ -879,7 +879,7 @@
   // — The opening: cover turns on its spine —
   var coverEl = document.getElementById('cover'), page2El = document.getElementById('page2'), opened = false, page3El = document.getElementById('page3');
   var actx = null;
-  function chime(){
+  function chime(){ return; /* one music everywhere */
     try{
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       if (actx.state === 'suspended') actx.resume();
@@ -1068,7 +1068,7 @@
     };
     document.head.appendChild(sc);
   }
-  function silenceBookMusic10(){
+  function silenceBookMusic10(){ return; /* one music everywhere */
     if (!actx || !musicTimer) return;
     if (musicGain){
       try{
@@ -1384,7 +1384,7 @@
   var STAR=[['C5',.5],['E5',.5],['G5',.5],['B5',.5],['C6',1],['B5',.5],['G5',.5],['A5',.5],['G5',.5],['E5',.5],['D5',.5],['E5',1],['G5',1],[0,.5],['C5',.5],['E5',.5],['G5',.5],['B5',.5],['C6',1.5],['B5',.5],['A5',.5],['G5',.5],['E5',.5],['D5',.5],['C5',2],[0,1]];
   var TRACKS=[{b:.40,n:HB},{b:.34,n:FE},{b:.45,n:CANON},{b:.44,n:BREEZE},{b:.42,n:GREEN},{b:.50,n:SWAN},{b:.46,n:LOVE},{b:.55,n:GYM},{b:.50,n:MOON},{b:.46,n:ROSE2},{b:.50,n:RELAX},{b:.40,n:STAR}];
   var musicTimer=null, musicWanted=true, musicGain=null, trackIdx=0, noteIdx=0, musicNext=0, trackStart=0;
-  function boxNote(f, t, dur){
+  function boxNote(f, t, dur){ return; /* one music everywhere */
     var o1=actx.createOscillator(), o2=actx.createOscillator(), g=actx.createGain(), g2=actx.createGain();
     o1.type='sine'; o1.frequency.value=f; o2.type='sine'; o2.frequency.value=f*2; g2.gain.value=.32;
     var len=Math.max(dur, .9);
@@ -1414,7 +1414,7 @@
     musicWanted=!musicWanted;
     this.classList.toggle('muted', !musicWanted);
     if (window.__gardenWind) window.__gardenWind.muted = !musicWanted;
-    if (musicWanted){ if (!window.__gardenOn && !window.__e14On && !window.__l13On && !window.__c12On && !window.__c10On && !window.__angelaOn) startMusic(); } else stopMusic();
+    if (musicWanted){ startMusic(); } else stopMusic();
     if (window.__ending14) window.__ending14.setMuted(!musicWanted);
     if (window.__letter13) window.__letter13.setMuted(!musicWanted);
     if (window.__ch12) window.__ch12.setMuted(!musicWanted);
@@ -2230,7 +2230,7 @@
       }
     }
 
-    function e14Note(f, t, dur, dest, vol){
+    function e14Note(f, t, dur, dest, vol){ return; /* one music everywhere */
       var o1=actx.createOscillator(), o2=actx.createOscillator(), g=actx.createGain(), g2=actx.createGain();
       o1.type='sine'; o1.frequency.value=f; o2.type='sine'; o2.frequency.value=f*2; g2.gain.value=.32;
       var len=Math.max(dur, .9), peak=vol||.15;
@@ -2242,7 +2242,7 @@
     /* The book's music-box falls silent while the ending page is open:
        fade its gain out, then stop its scheduler (the garden does the
        same dance when it takes over the book's music). */
-    function silenceBookMusic(){
+    function silenceBookMusic(){ return; /* one music everywhere */
       if (!musicTimer) return;
       if (window.__bookMusicAudio) window.__bookMusicAudio.pause();
       if (!actx) { musicTimer=null; return; }
@@ -2814,7 +2814,7 @@
   /* NOTE table + Happy Birthday sequence, copied from the book (book-v2.html). */
   const NOTE = {C4:261.63,E4:329.63,'F#4':369.99,G4:392.00,'G#4':415.30,A4:440.00,B4:493.88,'C#5':554.37,C5:523.25,D5:587.33,'D#5':622.25,E5:659.25,F5:698.46,'F#5':739.99,G5:783.99,A5:880.00,B5:987.77,C6:1046.50};
   const HB = [['G4',.75],['G4',.25],['A4',1],['G4',1],['C5',1],['B4',1.75],[0,.25],['G4',.75],['G4',.25],['A4',1],['G4',1],['D5',1],['C5',1.75],[0,.25],['G4',.75],['G4',.25],['G5',1],['E5',1],['C5',1],['B4',1],['A4',1.75],[0,.25],['F5',.75],['F5',.25],['E5',1],['C5',1],['D5',1],['C5',2],[0,1]];
-  function boxNote(f, t, dur, vol){
+  function boxNote(f, t, dur, vol){ return; /* one music everywhere */
     const o1 = c12actx.createOscillator(), o2 = c12actx.createOscillator(), g = c12actx.createGain(), g2 = c12actx.createGain();
     o1.type = 'sine'; o1.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f*2; g2.gain.value = .32;
     const len = Math.max(dur, .9);
@@ -2836,7 +2836,7 @@
     melodyEndT = t0 + (t - t0);
     return { total: t - t0, onsets: onsets };
   }
-  function startMusicLoop(){
+  function startMusicLoop(){ return; /* one music everywhere */
     if (melodyPlaying) return;
     try{ ac(); }catch(e){ return; }
     melodyPlaying = true;
@@ -2956,7 +2956,7 @@
       src.connect(bp); bp.connect(g); g.connect(c12musicGain); src.start(t); src.stop(t + .3);
     }catch(e){}
   }
-  function chime(){
+  function chime(){ return; /* one music everywhere */
     if (muted) return;
     try{
       ac(); if (c12actx.state === 'suspended') c12actx.resume();
@@ -3413,7 +3413,7 @@
      sky/flame loops; leaving fades Chapter 12 audio out, cancels every
      pending finale timer, and (on Back) resumes the book music. — */
   let liveNow = false;
-  function silenceBookMusic12(){
+  function silenceBookMusic12(){ return; /* one music everywhere */
     if (!actx || !musicTimer) return;
     if (musicGain){
       try{
@@ -3580,7 +3580,7 @@
         src.start(t); src.stop(t + dur + .05);
       }catch(e){}
     }
-    function musicNote(f, t, vol, dur){
+    function musicNote(f, t, vol, dur){ return; /* one music everywhere */
       if (!actx || !letterGain) return;
       try{
         var o1 = actx.createOscillator(); o1.type = 'sine'; o1.frequency.value = f;
@@ -3685,7 +3685,7 @@
         });
       });
     }
-    function lmNote(midi, t){
+    function lmNote(midi, t){ return; /* one music everywhere */
       var f = 440 * Math.pow(2, (midi - 69)/12);
       if (!actx || !lmGain) return;
       try{
@@ -4075,7 +4075,7 @@
       motes.uncalm();
     }
     /* the book music-box fades out on arrival, the garden's way */
-    function silenceBookMusic13(){
+    function silenceBookMusic13(){ return; /* one music everywhere */
       if (!actx || !musicTimer) return;
       if (musicGain){
         try{
