@@ -153,9 +153,25 @@ function playGeminiVoice(text, seq){
     a.onerror=function(){ gemAudio=null; endSpeak(seq); };
     var p=a.play(); if(p && p.catch) p.catch(function(){ gemAudio=null; });
   })
-  .catch(function(){ /* quota out or offline — text only for this reply */ });
+  .catch(function(){ if(seq===speakSeq) playPhoneVoice(text, seq); });
 }
 
+
+function playPhoneVoice(text, seq){
+  if(!soundOn || !window.speechSynthesis) return;
+  try{
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang="en-US"; u.pitch=1.3; u.rate=.95; u.volume=1;
+    var vs=speechSynthesis.getVoices()||[];
+    var en=vs.filter(function(v){ return /^en([-_]|$)/i.test(v.lang||""); });
+    var fem=en.filter(function(v){ return /female|zira|samantha|google uk english female|aria|jenny/i.test(v.name||""); });
+    if(fem[0]) u.voice=fem[0]; else if(en[0]) u.voice=en[0];
+    u.onend=function(){ endSpeak(seq); };
+    u.onerror=function(){ endSpeak(seq); };
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
 var speaking=false, talkTimer=null, speakSeq=0;
 function endSpeak(seq){
   if(seq!==speakSeq) return;
@@ -170,7 +186,7 @@ function speak(text){
   talkTimer=setTimeout(function(){ endSpeak(seq); },dur);
   playGeminiVoice(text, seq);
 }
-function stopSpeech(){ stopGeminiVoice(); speaking=false; }
+function stopSpeech(){ stopGeminiVoice(); if(window.speechSynthesis) try{ speechSynthesis.cancel(); }catch(e){} speaking=false; }
 
 /* ---------- soft floating hearts (Mimi's engine, 14 sprites) ---------- */
 var hearts=(function(){
