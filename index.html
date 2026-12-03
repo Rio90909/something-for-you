@@ -1438,7 +1438,7 @@
     var page5 = page5El;
     var SPOTNAMES = ['The Rose Path','Among the Roses','Roses by the Water','The Red Field','The Heart of the Forest'];
     var views = [], cur = 0, gardenOn = false, arrived = false;
-    for (var i = 0; i < 5; i++) views.push({ el: document.getElementById('g5view' + i), wrap: document.getElementById('g5wrap' + i), vid: document.getElementById('g5vid' + i), wide: i === 0, tx: 0, loaded: false });
+    for (var i = 0; i < 5; i++) views.push({ el: document.getElementById('g5view' + i), wrap: document.getElementById('g5wrap' + i), vid: document.getElementById('g5vid' + i), wide: false, tx: 0, loaded: false });
     var wind = document.getElementById('windAudio');
     window.__gardenWind = wind;
     function stageW(){ return page5.clientWidth || 360; }
