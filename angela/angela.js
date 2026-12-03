@@ -127,7 +127,55 @@ var history=[];
 try{ history=JSON.parse(localStorage.getItem(LS_KEY)||"[]"); if(!Array.isArray(history)) history=[]; }catch(e){ history=[]; }
 function saveHistory(){
   try{ localStorage.setItem(LS_KEY,JSON.stringify(history.slice(-40))); }catch(e){}
+  guestSave();
 }
+/* Guest login: automatic anonymous Firebase identity, remembered on phone.
+   Angela memory syncs to guests/{uid} so she remembers her always. */
+var guestUid="", guestToken="";
+function guestSave(){
+  if(!guestUid || !guestToken || !window.FIREBASE_CONFIG) return;
+  var cfg=window.FIREBASE_CONFIG;
+  fetch("https://firestore.googleapis.com/v1/projects/"+cfg.projectId+"/databases/(default)/documents/guests/"+guestUid+"?key="+cfg.apiKey,{
+    method:"PATCH",headers:{"Content-Type":"application/json","Authorization":"Bearer "+guestToken},
+    body:JSON.stringify({fields:{history:{stringValue:JSON.stringify(history.slice(-40))},updatedAt:{timestampValue:new Date().toISOString()}}})
+  }).catch(function(){});
+}
+function guestLoad(){
+  if(!guestUid || !guestToken || !window.FIREBASE_CONFIG) return;
+  var cfg=window.FIREBASE_CONFIG;
+  fetch("https://firestore.googleapis.com/v1/projects/"+cfg.projectId+"/databases/(default)/documents/guests/"+guestUid+"?key="+cfg.apiKey,{
+    headers:{"Authorization":"Bearer "+guestToken}
+  }).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+    var hv=d && d.fields && d.fields.history && d.fields.history.stringValue;
+    if(hv){ var remote=JSON.parse(hv); if(Array.isArray(remote) && remote.length>history.length){ history=remote; try{ localStorage.setItem(LS_KEY,JSON.stringify(history.slice(-40))); }catch(e){} } }
+  }).catch(function(){});
+}
+function guestLogin(){
+  if(!window.FIREBASE_CONFIG) return;
+  var cfg=window.FIREBASE_CONFIG;
+  try{
+    var saved=JSON.parse(localStorage.getItem("bookGuest")||"null");
+    if(saved && saved.uid && saved.refreshToken){
+      fetch("https://securetoken.googleapis.com/v1/token?key="+cfg.apiKey,{
+        method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+        body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(saved.refreshToken)
+      }).then(function(r){ return r.ok ? r.json() : Promise.reject(); }).then(function(d){
+        guestUid=d.user_id; guestToken=d.access_token; guestLoad();
+      }).catch(function(){ localStorage.removeItem("bookGuest"); guestLogin(); });
+      return;
+    }
+  }catch(e){}
+  fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key="+cfg.apiKey,{
+    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({returnSecureToken:true})
+  }).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+    if(!d) return;
+    guestUid=d.localId; guestToken=d.idToken;
+    try{ localStorage.setItem("bookGuest",JSON.stringify({uid:guestUid,refreshToken:d.refreshToken})); }catch(e){}
+    guestLoad(); guestSave();
+  }).catch(function(){});
+}
+guestLogin();
+
 
 /* ---------- voice: phone speech, Sweet settings (same as Mimi) ---------- */
 var soundOn=true;
