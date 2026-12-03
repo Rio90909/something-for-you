@@ -1230,7 +1230,8 @@
   });
   /* After book ended once, reopening starts at Angela always */
   try{
-    if (localStorage.getItem('bookFinishedAngela') === '1'){
+    var bookOpens = parseInt(localStorage.getItem('bookOpenCount') || '0', 10) + 1; localStorage.setItem('bookOpenCount', String(bookOpens));
+    if (localStorage.getItem('bookFinishedAngela') === '1' && bookOpens >= 3){
       opened = true;
       coverEl.style.display='none';
       page2El.style.display='none';
