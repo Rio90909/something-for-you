@@ -4227,14 +4227,14 @@
 </div>
 <script>
 (function(){
-  var target = location.search.indexOf('test30') >= 0 ? Date.now() + 30000 : new Date('2026-12-04T00:00:00+05:00').getTime();
+  var target = new Date('2026-12-04T00:00:00+05:00').getTime();
   var lock = document.getElementById('birthdayLock');
   var timer = document.getElementById('blTimer');
   var title = document.getElementById('blTitle');
   var sub = document.getElementById('blSub');
   var btn = document.getElementById('blOpen');
   var openedOnce = false;
-  try{ openedOnce = location.search.indexOf('test30') >= 0 ? false : localStorage.getItem('birthdayBookOpened') === '1'; }catch(e){}
+  try{ openedOnce = localStorage.getItem('birthdayBookOpened') === '1'; }catch(e){}
   function pad(n){ return String(n).padStart(2,'0'); }
   function tick(){
     var left = target - Date.now();
