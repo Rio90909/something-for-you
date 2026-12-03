@@ -25,3 +25,14 @@ input[type=file]{width:100%;font-size:14px;padding:8px 0}
 .lockcard h2{color:var(--deep);margin:0 0 8px}
 .lockcard p{font-size:14px;color:var(--mut);line-height:1.6}
 .hidden{display:none!important}
+
+#cards{max-width:760px;margin:0 auto;padding:16px 14px 60px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 16px;text-align:left;min-height:104px;box-shadow:0 8px 24px rgba(160,90,115,.08)}
+.card .num{display:block;font-size:12px;letter-spacing:.14em;color:var(--gold);font-weight:700}
+.card .name{display:block;font-size:18px;color:var(--deep);margin-top:6px;line-height:1.25}
+.card .hint{display:block;font-size:13px;color:var(--mut);margin-top:6px;font-weight:400}
+#backCards{margin:14px}
+#savebar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:rgba(255,247,249,.96);border-top:1px solid var(--line);z-index:6}
+.bigsave{width:100%;padding:16px;font-size:17px;border-radius:16px}
+main{padding-bottom:110px}
+select{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;background:#fffdfd;color:var(--ink)}

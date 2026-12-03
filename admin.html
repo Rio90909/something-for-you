@@ -19,7 +19,7 @@
 
 <header>
   <h1>Birthday Book Admin</h1>
-  <div class="sub">Edit every text, photo and song. Draft saves in this browser. Firebase save/load turn on after config is pasted in firebase-config.js.</div>
+  <div class="sub">Tap a page card to edit it. Everything is editable — page name, text, animation, photos and music.</div>
   <div class="toolbar">
     <button class="primary" id="saveDraft" type="button">Save draft</button>
     <button id="exportJson" type="button">Export JSON</button>
@@ -32,7 +32,9 @@
   <div class="status" id="status"></div>
 </header>
 
-<main id="form">
+<nav id="cards" aria-label="Book pages"></nav>
+<button id="backCards" class="hidden" type="button">&#8592; All pages</button>
+<main id="form" class="hidden">
   <section>
     <h2>Global</h2>
     <p class="note">Used across the book. Music plays on every page.</p>
@@ -118,6 +120,7 @@
     <label>Voice file (optional upload later)</label><input type="file" accept="audio/*" data-file="angela.voiceFile">
   </section>
 </main>
+<div id="savebar" class="hidden"><button class="primary bigsave" id="bigSave" type="button">Save everything</button></div>
 
 <script src="firebase-config.js"></script>
 <script src="admin.js"></script>

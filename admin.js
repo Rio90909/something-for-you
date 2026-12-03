@@ -108,3 +108,38 @@ fbLoad.addEventListener("click", async function(){
     apply(snap.data()); say("Loaded from Firebase.");
   } catch(e){ say("Firebase load failed: " + e.message); }
 });
+
+/* Design 1: page cards, tap to edit */
+(function(){
+  var sections=[].slice.call(document.querySelectorAll("#form section"));
+  var cards=document.getElementById("cards"), form=document.getElementById("form"),
+      back=document.getElementById("backCards"), savebar=document.getElementById("savebar");
+  sections.forEach(function(sec,i){
+    var title=sec.querySelector("h2").textContent;
+    // editable page name + animation at top of each editor
+    var extra=document.createElement("div");
+    extra.innerHTML='<label>Page name</label><input type="text" data-field="page'+i+'.name" value="'+title.replace(/"/g,"")+'">'+
+      '<label>Animation</label><select data-field="page'+i+'.animation"><option>Smooth</option><option>Fade</option><option>Slide</option><option>Zoom</option><option>None</option></select>';
+    sec.insertBefore(extra, sec.children[1]||null);
+    var b=document.createElement("button"); b.type="button"; b.className="card";
+    b.innerHTML='<span class="num">PAGE '+(i===0?"":i)+'</span><span class="name">'+title+'</span><span class="hint">Tap to edit</span>';
+    b.addEventListener("click",function(){
+      sections.forEach(function(s){s.classList.add("hidden")});
+      sec.classList.remove("hidden");
+      cards.classList.add("hidden"); form.classList.remove("hidden");
+      back.classList.remove("hidden"); savebar.classList.remove("hidden");
+      window.scrollTo(0,0);
+    });
+    cards.appendChild(b);
+    sec.classList.add("hidden");
+  });
+  back.addEventListener("click",function(){
+    form.classList.add("hidden"); back.classList.add("hidden"); savebar.classList.add("hidden");
+    cards.classList.remove("hidden"); window.scrollTo(0,0);
+  });
+  try{var sv=localStorage.getItem(DRAFT_KEY); if(sv) apply(JSON.parse(sv));}catch(e){}
+  document.getElementById("bigSave").addEventListener("click",function(){
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(collect()));
+    if(!fbSave.disabled){ fbSave.click(); } else { say("Saved in this browser."); }
+  });
+})();
