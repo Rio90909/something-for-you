@@ -81,7 +81,7 @@ var PAGES=[
  F("letter.continueHint","Continue hint","Tap to continue reading"),
  F("letter.readAllLabel","Read-all button","Read full letter"),
  F("letter.signature","Signature","— Someone who adores you.")],
- lists:[L("letter.paragraphs","Letter paragraphs",LETTER_DEFAULTS,"Paragraph")]},
+ lists:[L("letter.paragraphs","Letter paragraphs — write as long as you want, no character limit",LETTER_DEFAULTS,"Paragraph")]},
 {id:"last",num:"PAGE 9",name:"Last Page",sub:"The ending and the gift pop-up.",fields:[
  F("last.chapter","Chapter label","· Chapter Nine ·"),
  F("last.line0","Line 1","And so, we come to the last page…","area"),
@@ -249,7 +249,7 @@ function listEditor(list){
       var del=el("button",null,"Delete");del.type="button";
       del.addEventListener("click",function(){items.splice(i,1);setList(list.key,items);draw();});
       acts.appendChild(del);meta.appendChild(acts);item.appendChild(meta);
-      var ta=el("textarea");ta.value=val;
+      var ta=el("textarea");ta.value=val;if(list.key==="letter.paragraphs"){ta.style.minHeight="220px";ta.removeAttribute("maxlength");}
       ta.addEventListener("input",function(){items[i]=ta.value;setList(list.key,items);});
       item.appendChild(ta);box.appendChild(item);
     });
