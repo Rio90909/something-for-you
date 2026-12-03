@@ -258,8 +258,12 @@ function listEditor(list){
 }
 function photoEditor(page){
   var box=el("div");
-  var head=el("div","listhead");head.appendChild(el("h3",null,page.album?"Album pictures (max 8)":"Cover picture"));
+  var head=el("div","listhead");head.appendChild(el("h3",null,page.album?"Album pictures — 8 slots":"Cover picture"));
   box.appendChild(head);
+  var help=el("p","help",page.album
+    ?"Tap an empty slot to upload. Picture 1 shows first in the book. Use Move earlier / Move later to change the order. Then press Save everything."
+    :"Tap Upload to choose the cover picture. Then press Save everything.");
+  box.appendChild(help);
   function photos(){
     if(!page.album) return state.files[page.photo]?[state.files[page.photo]]:[];
     var arr=[];for(var i=1;i<=8;i++) if(state.files["album.photo"+i]) arr.push(state.files["album.photo"+i]);
@@ -275,48 +279,60 @@ function photoEditor(page){
     updateStats();
   }
   function draw(){
-    box.querySelectorAll(".item,.addbtn,.note").forEach(function(n){n.remove();});
+    box.querySelectorAll(".slot").forEach(function(n){n.remove();});
     var arr=photos(),caps=getList("album.captions");
-    if(!arr.length) box.appendChild(el("p","note","No picture yet. Upload one below."));
-    arr.forEach(function(src,i){
-      var item=el("div","item photo");
-      var img=el("img");img.src=src;img.alt="";item.appendChild(img);
-      if(page.album){
-        var cap=el("input");cap.type="text";cap.placeholder="Caption";cap.value=caps[i]||"";
-        cap.addEventListener("input",function(){caps[i]=cap.value;savePhotos(arr,caps);});
-        item.appendChild(cap);
-      }
-      var acts=el("div","acts");
-      var rep=el("label","filebtn","Replace");var repIn=el("input","hidden");repIn.type="file";repIn.accept="image/*";
-      repIn.addEventListener("change",async function(){
-        if(!repIn.files[0])return;
-        arr[i]=await shrinkPicture(repIn.files[0]);savePhotos(arr,caps);draw();say("Picture replaced. Press Save everything.");
-      });
-      rep.appendChild(repIn);acts.appendChild(rep);
-      if(page.album){
-        [["↑",-1],["↓",1]].forEach(function(pair){
-          var b=el("button","small",pair[0]);b.type="button";
-          b.addEventListener("click",function(){
-            var j=i+pair[1];if(j<0||j>=arr.length)return;
-            var t=arr[i];arr[i]=arr[j];arr[j]=t;var c=caps[i];caps[i]=caps[j];caps[j]=c;
-            savePhotos(arr,caps);draw();
-          });acts.appendChild(b);
-        });
-      }
-      var del=el("button","small","Delete picture");del.type="button";
-      del.addEventListener("click",function(){arr.splice(i,1);caps.splice(i,1);savePhotos(arr,caps);draw();});
-      acts.appendChild(del);item.appendChild(acts);box.appendChild(item);
-    });
-    if(!page.album&&arr.length) return;
-    if(page.album&&arr.length>=8) return;
-    var up=el("label","filebtn addbtn",page.album?"+ Upload pictures":"+ Upload cover picture");
-    var inp=el("input","hidden");inp.type="file";inp.accept="image/*";if(page.album)inp.multiple=true;
-    inp.addEventListener("change",async function(){
-      var files=[].slice.call(inp.files||[]);
-      for(var k=0;k<files.length&&arr.length<8;k++){arr.push(await shrinkPicture(files[k]));caps.push("");}
-      savePhotos(arr,caps);draw();say("Picture added. Press Save everything to store it in Firebase.");
-    });
-    up.appendChild(inp);box.appendChild(up);
+    var total=page.album?8:1;
+    for(var slot=0;slot<total;slot++){
+      (function(i){
+        var filled=i<arr.length;
+        var item=el("div","slot"+(filled?" filled":" empty"));
+        var meta=el("div","slotmeta");
+        meta.appendChild(el("span","slotnum",page.album?("Picture "+(i+1)+" of 8"):"Cover picture"));
+        meta.appendChild(el("span","slotstate",filled?(i===0&&page.album?"Shows first":"In the book"):"Empty"));
+        item.appendChild(meta);
+        if(filled){
+          var img=el("img");img.src=arr[i];img.alt="";item.appendChild(img);
+          if(page.album){
+            var cap=el("input");cap.type="text";cap.placeholder="Caption for picture "+(i+1)+" (optional)";cap.value=caps[i]||"";
+            cap.addEventListener("input",function(){caps[i]=cap.value;savePhotos(arr,caps);});
+            item.appendChild(cap);
+          }
+          var acts=el("div","acts");
+          var rep=el("label","filebtn","Replace picture");var repIn=el("input","hidden");repIn.type="file";repIn.accept="image/*";
+          repIn.addEventListener("change",async function(){
+            if(!repIn.files[0])return;
+            arr[i]=await shrinkPicture(repIn.files[0]);savePhotos(arr,caps);draw();say("Picture "+(i+1)+" replaced. Press Save everything.");
+          });
+          rep.appendChild(repIn);acts.appendChild(rep);
+          if(page.album){
+            [["Move earlier",-1],["Move later",1]].forEach(function(pair){
+              var b=el("button","small",pair[0]);b.type="button";
+              var j=i+pair[1];
+              if(j<0||j>=arr.length)b.disabled=true;
+              b.addEventListener("click",function(){
+                if(j<0||j>=arr.length)return;
+                var t=arr[i];arr[i]=arr[j];arr[j]=t;var c=caps[i];caps[i]=caps[j];caps[j]=c;
+                savePhotos(arr,caps);draw();say("Order changed. Press Save everything.");
+              });acts.appendChild(b);
+            });
+          }
+          var del=el("button","small danger","Delete picture");del.type="button";
+          del.addEventListener("click",function(){arr.splice(i,1);caps.splice(i,1);savePhotos(arr,caps);draw();say("Picture deleted. Press Save everything.");});
+          acts.appendChild(del);item.appendChild(acts);
+        }else{
+          var up=el("label","filebtn slotup",(page.album?("Upload picture "+(i+1)):"Upload cover picture"));
+          var inp=el("input","hidden");inp.type="file";inp.accept="image/*";
+          inp.addEventListener("change",async function(){
+            if(!inp.files[0])return;
+            arr.push(await shrinkPicture(inp.files[0]));caps.push("");
+            savePhotos(arr,caps);draw();say("Picture added. Press Save everything to store it in Firebase.");
+          });
+          up.appendChild(inp);item.appendChild(up);
+          if(page.album&&i>arr.length)item.appendChild(el("p","slotnote","Upload picture "+(arr.length+1)+" first — pictures fill in order."));
+        }
+        box.appendChild(item);
+      })(slot);
+    }
   }
   draw();
   return box;

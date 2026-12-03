@@ -76,52 +76,65 @@
     var photos = [];
     for(var i = 1; i <= 8; i++){
       var src = files["album.photo" + i];
-      if(src) photos.push({src: src, caption: caps[i - 1] || ""});
+      if(src) photos.push({src: src, caption: caps[i - 1] || "", cap: caps[i - 1] || "Her photo"});
     }
+    /* Set early so the lazy album module builds with the real pictures. */
     window.ALBUM_PHOTOS = photos;
     var page = document.getElementById("pageAlbum");
     if(!page) return;
+    /* Never keep a loader-injected gallery: the album module owns title,
+       feature photo and filmstrip. A second copy doubles everything. */
+    page.querySelectorAll(".book-album-gallery").forEach(function(n){ n.remove(); });
     setText("#alFallback", fields["album.fallback"]);
-    if(!photos.length) return;
-    var imgs = page.querySelectorAll("img");
-    if(imgs.length){
-      imgs.forEach(function(img, idx){
-        var p = photos[idx % photos.length];
-        if(img.getAttribute("src") !== p.src) img.src = p.src;
-        if(p.caption) img.alt = p.caption;
-      });
+    var titleEl = page.querySelector(".al-title");
+    if(!titleEl) return; /* module not built yet; retry loop applies in place */
+    var sig = photos.map(function(p){ return p.src.length + ":" + p.src.slice(0, 64) + ":" + p.caption; }).join("|")
+      + "#" + (fields["album.title"] || "") + "#" + (fields["album.sub"] || "") + "#" + (fields["album.fallback"] || "");
+    if(page.dataset.albumApplied === sig) return;
+    page.dataset.albumApplied = sig;
+    if(fields["album.title"]) titleEl.textContent = fields["album.title"];
+    var subEl = page.querySelector(".al-sub");
+    if(subEl && fields["album.sub"]) subEl.textContent = fields["album.sub"];
+    var feat = page.querySelector("#alFeature, .al-feature");
+    var strip = page.querySelector("#alStrip, .al-strip");
+    var count = page.querySelector("#alCount, .al-count");
+    var note = page.querySelector(".al-note");
+    if(!feat || !strip) return;
+    function showPhoto(idx){
+      if(!photos.length) return;
+      idx = ((idx % photos.length) + photos.length) % photos.length;
+      feat.querySelectorAll(".al-ph,img,.al-empty").forEach(function(n){ n.remove(); });
+      var img = document.createElement("img");
+      img.src = photos[idx].src;
+      img.alt = photos[idx].caption || "Her photo";
+      feat.appendChild(img);
+      if(count) count.textContent = "\u00b7 " + (idx + 1) + " of " + photos.length + " \u00b7";
+      strip.querySelectorAll(".al-thumb").forEach(function(t, ix){ t.classList.toggle("active", ix === idx); });
+      if(note) note.textContent = photos[idx].caption || "Tap a photo to see it big.";
+    }
+    strip.innerHTML = "";
+    if(!photos.length){
+      /* Beautiful empty state, never a blank page. */
+      feat.querySelectorAll(".al-ph,img,.al-empty").forEach(function(n){ n.remove(); });
+      var empty = document.createElement("div");
+      empty.className = "al-empty";
+      empty.style.cssText = "position:absolute;inset:12px;display:grid;place-items:center;text-align:center;padding:24px;border:2px dashed rgba(178,132,62,.55);border-radius:18px;background:rgba(255,251,244,.72);color:#7c4356;font-family:Georgia,serif;font-style:italic;font-size:19px;line-height:1.5;";
+      empty.textContent = fields["album.fallback"] || "Pictures of you \u2014 her photos will bloom here soon.";
+      feat.appendChild(empty);
+      if(count) count.textContent = "";
+      if(note) note.textContent = "";
       return;
     }
-    if(page.querySelector(".book-album-gallery")) return;
-    var gal = document.createElement("div");
-    gal.className = "book-album-gallery";
-    gal.style.cssText = "position:absolute;inset:12dvh 6vw 14dvh;z-index:3;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;";
-    var title = document.createElement("div");
-    title.style.cssText = "grid-column:1/-1;text-align:center;color:#7c4356;";
-    title.innerHTML = "";
-    var h = document.createElement("div");
-    h.textContent = fields["album.title"] || "Pictures of You";
-    h.style.cssText = "font-family:Georgia,serif;font-size:28px;";
-    var sub = document.createElement("div");
-    sub.textContent = fields["album.sub"] || "";
-    sub.style.cssText = "font-style:italic;font-size:14px;margin-top:4px;";
-    title.appendChild(h); title.appendChild(sub); gal.appendChild(title);
-    photos.forEach(function(p){
-      var fig = document.createElement("figure");
-      fig.style.cssText = "margin:0;background:#fffdf7;border-radius:14px;padding:8px;box-shadow:0 8px 24px rgba(92,36,56,.15);";
+    photos.forEach(function(ph, idx){
+      var t = document.createElement("div");
+      t.className = "al-thumb";
       var img = document.createElement("img");
-      img.src = p.src; img.alt = p.caption || "";
-      img.style.cssText = "width:100%;border-radius:10px;display:block;";
-      fig.appendChild(img);
-      if(p.caption){
-        var cap = document.createElement("figcaption");
-        cap.textContent = p.caption;
-        cap.style.cssText = "text-align:center;font-family:Georgia,serif;font-style:italic;color:#7c4356;padding:8px 2px 2px;font-size:14px;";
-        fig.appendChild(cap);
-      }
-      gal.appendChild(fig);
+      img.src = ph.src; img.alt = ph.caption || "Her photo";
+      t.appendChild(img);
+      t.addEventListener("click", function(){ showPhoto(idx); });
+      strip.appendChild(t);
     });
-    page.appendChild(gal);
+    showPhoto(0);
   }
 
   function applyAngela(fields){
