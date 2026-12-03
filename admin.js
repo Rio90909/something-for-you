@@ -97,28 +97,53 @@ async function firestore(){
   var ref = fsMod.doc(db, window.FIREBASE_BOOK_DOC.collection, window.FIREBASE_BOOK_DOC.document);
   return { fsMod: fsMod, ref: ref };
 }
+function shrinkPicture(file){
+  return new Promise(function(resolve, reject){
+    var img = new Image();
+    var url = URL.createObjectURL(file);
+    img.onload = function(){
+      URL.revokeObjectURL(url);
+      var max = 900;
+      var scale = Math.min(1, max / Math.max(img.width, img.height));
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      var quality = 0.72;
+      var out = canvas.toDataURL("image/jpeg", quality);
+      while (out.length > 150000 && quality > 0.35) {
+        quality -= 0.08;
+        out = canvas.toDataURL("image/jpeg", quality);
+      }
+      resolve(out);
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+
 fbSave.addEventListener("click", async function(){
   try {
-    say("Saving… uploading pictures/files to Firebase Storage.");
+    say("Saving… shrinking pictures and saving to Firestore.");
     var data = collect();
-    var appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
-    var stMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js");
-    var app = appMod.initializeApp(window.FIREBASE_CONFIG);
-    var storage = stMod.getStorage(app);
     var inputs = document.querySelectorAll("[data-file]");
     for (var k = 0; k < inputs.length; k++) {
       var el = inputs[k];
       if (el.files && el.files[0]) {
-        var path = "book/" + el.dataset.file.replace(/\./g,"_") + "-" + Date.now() + "-" + el.files[0].name;
-        var ref = stMod.ref(storage, path);
-        await stMod.uploadBytes(ref, el.files[0]);
-        data.files[el.dataset.file] = await stMod.getDownloadURL(ref);
+        if (el.files[0].type.indexOf("image/") === 0) {
+          data.files[el.dataset.file] = await shrinkPicture(el.files[0]);
+        } else {
+          say("Note: music/voice files are not stored in Firestore — pictures and text saved.");
+        }
       }
     }
+    var size = JSON.stringify(data).length;
+    if (size > 950000) { say("Too big for Firestore (" + Math.round(size/1000) + " KB). Use fewer/smaller pictures."); return; }
     var f = await firestore(); await f.fsMod.setDoc(f.ref, data);
-    say("Saved to Firebase. Pictures stored.");
+    say("Saved to Firestore. Pictures stored inside it.");
   } catch(e){ say("Firebase save failed: " + e.message); }
 });
+
 fbLoad.addEventListener("click", async function(){
   try {
     var f = await firestore(); var snap = await f.fsMod.getDoc(f.ref);
