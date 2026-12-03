@@ -808,14 +808,7 @@
       <button class="corner" id="backBtn13" type="button">&#8592; Back</button>
       <button class="corner" id="nextBtn13" type="button">Next &#8594;</button>
     </div>
-    <div id="pageBlank" style="position:absolute;inset:0;z-index:1;display:none;background:radial-gradient(120% 60% at 50% 0%,#fffdf6 0%,rgba(255,253,246,0) 55%),linear-gradient(180deg,#fdf6ea 0%,#f9ecdc 55%,#f4e3d0 100%)">
-  <div style="position:absolute;inset:12px;border:2px solid rgba(178,132,62,.55);border-radius:8px;pointer-events:none"></div>
-  <div style="position:absolute;inset:17px;border:1px solid rgba(178,132,62,.3);border-radius:5px;pointer-events:none"></div>
-  <div id="blankText" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:12dvh 10vw;font-family:'Playfair Display',serif;font-style:italic;font-size:19px;line-height:1.8;color:#6e2f2a;white-space:pre-wrap;overflow-y:auto"></div>
-  <button class="corner" id="backBtnBlank" type="button" style="left:14px">&#8592; Back</button>
-  <button class="corner" id="nextBtnBlank" type="button" style="right:14px">Next &#8594;</button>
-</div>
-<div id="page14"><div class="shade"></div>
+    <div id="page14"><div class="shade"></div>
     <svg id="e14bgheart" viewBox="0 0 120 116" aria-hidden="true"><path d="M60 108 C30 84 8 62 8 38 C8 18 22 6 38 6 C50 6 58 12 60 20 C62 12 70 6 82 6 C98 6 112 18 112 38 C112 62 90 84 60 108Z" fill="#c2183f"/></svg>
     <canvas class="e14hcanvas" id="e14hearts"></canvas>
     <canvas id="e14risers"></canvas>
@@ -1164,7 +1157,8 @@
   document.getElementById('nextBtn13').addEventListener('click', function(){
     if (turning) return; turning=true;
     if (window.__letter13) window.__letter13.exitNext();
-    document.getElementById('pageBlank').style.display='block';
+    page14El.style.display='flex';
+    if (window.__ending14) window.__ending14.enter();
     page13El.classList.add('turning');
     turnTimer=setTimeout(function(){
       page13El.style.display='none'; page13El.classList.remove('turning');
@@ -1187,9 +1181,13 @@
   document.getElementById('backBtn14').addEventListener('click', function(){
     if (turning) return; turning=true;
     if (window.__ending14) window.__ending14.exitBack();
-    document.getElementById('pageBlank').style.display='block';
+    page13El.style.display='flex';
+    if (window.__letter13) window.__letter13.enter();
+    page13El.classList.add('turnback-start'); void page13El.offsetWidth;
+    page13El.classList.add('turning-back');
     turnTimer=setTimeout(function(){
       page14El.style.display='none';
+      page13El.classList.remove('turnback-start'); page13El.classList.remove('turning-back');
       turning=false;
     }, 990);
   });
@@ -4263,18 +4261,6 @@
   }
   tick();
 })();
-</script>
-<script>
-document.getElementById('nextBtnBlank').addEventListener('click',function(){
-  document.getElementById('pageBlank').style.display='none';
-  var p14=document.getElementById('page14'); p14.style.display='flex';
-  if(window.__ending14) window.__ending14.enter();
-});
-document.getElementById('backBtnBlank').addEventListener('click',function(){
-  document.getElementById('pageBlank').style.display='none';
-  var p13=document.getElementById('page13'); p13.style.display='flex';
-  if(window.__letter13) window.__letter13.enter();
-});
 </script>
 </body>
 </html>
