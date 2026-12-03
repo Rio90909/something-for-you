@@ -80,7 +80,8 @@ var PAGES=[
  F("letter.sealText","Seal prompt","Tap the seal"),
  F("letter.continueHint","Continue hint","Tap to continue reading"),
  F("letter.readAllLabel","Read-all button","Read full letter"),
- F("letter.signature","Signature","— Someone who adores you.")],
+ F("letter.signature","Signature","— Someone who adores you."),
+ F("blank.text","Write on the blank page after the letter (no character limit)","","area")],
  lists:[L("letter.paragraphs","Letter paragraphs — write as long as you want, no character limit",LETTER_DEFAULTS,"Paragraph")]},
 {id:"last",num:"PAGE 9",name:"Last Page",sub:"The ending and the gift pop-up.",fields:[
  F("last.chapter","Chapter label","· Chapter Nine ·"),
