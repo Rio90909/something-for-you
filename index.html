@@ -2581,7 +2581,7 @@
   (function(){
   "use strict";
   /* — admin-editable name: Shaheer can change "Princess" here later (or via the admin panel) — */
-  const PRINCESS_NAME = "Princess";
+  const PRINCESS_NAME = window.__cakePrincessName || "Princess";
   const RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stage = document.getElementById('page12');
   const cv = document.getElementById('c12sky');
@@ -3314,8 +3314,8 @@
     const typeLinesEl = document.getElementById('c12typeLines');
     const hbEl = typeLinesEl.querySelector('.c12tl-hb');
     const prEl = typeLinesEl.querySelector('.c12tl-pr');
-    hbEl.innerHTML = twoLine ? 'HAPPY<br>BIRTHDAY' : 'HAPPY BIRTHDAY';
-    prEl.textContent = PRINCESS_NAME;
+    var finaleTitle = (window.__cakeFinaleTitle || 'HAPPY BIRTHDAY').toUpperCase(); hbEl.innerHTML = twoLine ? finaleTitle.replace(' ','<br>') : finaleTitle;
+    prEl.textContent = window.__cakePrincessName || PRINCESS_NAME;
     typeLinesEl.classList.toggle('c12two', twoLine);
     typeLinesEl.classList.toggle('c12one', !twoLine);
     /* DOM text sits exactly where the sampled letters sat, so the tracing dust
@@ -3327,7 +3327,7 @@
       : sampleText(['HAPPY BIRTHDAY'], '600 FSpx "Playfair Display", serif', 44, H * .24, 200);
     let hbMaxY = 0;
     hbPts.forEach(function(p){ if (p.y > hbMaxY) hbMaxY = p.y; });
-    const prPts = sampleText([PRINCESS_NAME], '400 FSpx "Great Vibes", cursive', 58, hbMaxY + 82, 150);
+    const prPts = sampleText([window.__cakePrincessName || PRINCESS_NAME], '400 FSpx "Great Vibes", cursive', 58, hbMaxY + 82, 150);
     letterPts = hbPts.concat(prPts); letterIdx = 0;
     const finalStart = onsets[onsets.length - 6];
     /* the words hold clean: pause random bursts a beat BEFORE the reveal so
