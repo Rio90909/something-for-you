@@ -1,27 +1,11 @@
-/* ============================================================
-   FIREBASE CONFIG — paste here (front-end file, not hidden)
-   ------------------------------------------------------------
-   Rio: paste your Firebase web config values between the quotes.
-   Example shape (do NOT use these example words):
-     apiKey: "AIza...",
-     authDomain: "your-project.firebaseapp.com",
-     projectId: "your-project",
-     storageBucket: "your-project.appspot.com",
-     messagingSenderId: "1234567890",
-     appId: "1:1234567890:web:abcdef"
-
-   Until apiKey + projectId are filled, Firebase Save/Load in the
-   admin panel stay disabled. Draft saving in this browser and
-   Export/Import JSON still work without Firebase.
-   ============================================================ */
+/* Firebase config — front-end file, not hidden.
+   Project: Shaheer Birthday Book */
 window.FIREBASE_CONFIG = {
-  apiKey: "FAKE_API_KEY_REPLACE_ME",
-  authDomain: "FAKE_PROJECT.firebaseapp.com",
-  projectId: "FAKE_PROJECT_ID",
-  storageBucket: "FAKE_PROJECT.appspot.com",
-  messagingSenderId: "0000000000",
-  appId: "1:0000000000:web:FAKE_APP_ID"
+  apiKey: "AIzaSyDpXbXlp27NsyKd1i4KtM6bLOD56v9wFb4",
+  authDomain: "shaheer-birthday-book.firebaseapp.com",
+  projectId: "shaheer-birthday-book",
+  storageBucket: "shaheer-birthday-book.firebasestorage.app",
+  messagingSenderId: "599106854044",
+  appId: "1:599106854044:web:17ac986f9f6216e5bf2159"
 };
-
-/* Where the book content will live in Firestore later. */
 window.FIREBASE_BOOK_DOC = { collection: "book", document: "content" };
