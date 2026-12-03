@@ -250,7 +250,7 @@
   @keyframes c12bok{from{opacity:.14}to{opacity:.5}}
   /* warm champagne-gold aura behind the cake */
   #page12 #c12aura{position:absolute;left:50%;top:46%;width:148%;aspect-ratio:1;transform:translate(-50%,-50%);z-index:1;pointer-events:none;
-    background:radial-gradient(circle,rgba(255,200,115,.48) 0%,rgba(255,172,92,.20) 42%,rgba(255,172,92,0) 68%);
+    background:radial-gradient(circle,rgba(255,200,115,.30) 0%,rgba(255,172,92,.12) 42%,rgba(255,172,92,0) 68%);
     animation:c12aura 5.5s ease-in-out infinite alternate}
   @keyframes c12aura{from{opacity:.75}to{opacity:1}}
   /* header */
@@ -279,7 +279,7 @@
     background:linear-gradient(180deg,rgba(22,6,18,0) 0%,rgba(22,6,18,.30) 100%)}
   /* warm candlelight cast over the top frosting — opacity pulsed by JS only */
   #page12 #c12castGlow{position:absolute;left:6%;right:6%;top:-1%;height:36%;z-index:2;pointer-events:none;opacity:.55;
-    background:radial-gradient(ellipse 62% 78% at 50% 16%,rgba(255,196,105,.75) 0%,rgba(255,166,70,.34) 46%,rgba(255,166,70,0) 76%)}
+    background:radial-gradient(ellipse 58% 72% at 50% 16%,rgba(255,196,105,.42) 0%,rgba(255,166,70,.16) 46%,rgba(255,166,70,0) 74%)}
   #page12 #c12fx{position:absolute;left:-14%;top:-9%;width:128%;height:112%;z-index:3;pointer-events:none}
   #page12 #c12cakeHint{margin-top:14px;text-align:center;font-family:'Jost',sans-serif;font-size:12.5px;letter-spacing:.22em;
     text-transform:uppercase;color:#f0d3a0;opacity:.92;transition:opacity .5s;white-space:nowrap}
@@ -2968,7 +2968,19 @@
   }
   function chime(){
     if (muted) return;
-    try{ ac(); const t = c12actx.currentTime + .05; boxNote(NOTE.E5, t, .8); boxNote(NOTE.C6, t + .22, 1.1); }catch(e){}
+    try{
+      ac(); if (c12actx.state === 'suspended') c12actx.resume();
+      const t = c12actx.currentTime + .03;
+      [[NOTE.E5,0],[NOTE.C6,.16]].forEach(function(pair){
+        const o = c12actx.createOscillator(), g = c12actx.createGain();
+        o.type = 'sine'; o.frequency.value = pair[0];
+        g.gain.setValueAtTime(0, t + pair[1]);
+        g.gain.linearRampToValueAtTime(.22, t + pair[1] + .012);
+        g.gain.exponentialRampToValueAtTime(.0001, t + pair[1] + .9);
+        o.connect(g); g.connect(c12actx.destination);
+        o.start(t + pair[1]); o.stop(t + pair[1] + 1);
+      });
+    }catch(e){}
   }
 
   /* ================= Chapter 12: transparent real cake + lifelike flames ================= */
@@ -3014,16 +3026,34 @@
     return { x: ir.left - fr.left + c.fx * ir.width, y: ir.top - fr.top + c.fy * ir.height };
   }
 
+  let puffPlays = 0;
   function puffSound(){
     if (muted) return;
     try{
-      ac(); const t = c12actx.currentTime + .02;
+      ac(); if (c12actx.state === 'suspended') c12actx.resume();
+      puffPlays++;
+      const t = c12actx.currentTime + .02;
+      /* soft pop: quick pitch drop, clearly audible on a phone speaker */
+      const o = c12actx.createOscillator(), og = c12actx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(540, t);
+      o.frequency.exponentialRampToValueAtTime(150, t + .09);
+      og.gain.setValueAtTime(0, t);
+      og.gain.linearRampToValueAtTime(.38, t + .008);
+      og.gain.exponentialRampToValueAtTime(.0001, t + .12);
+      o.connect(og); og.connect(c12actx.destination);
+      o.start(t); o.stop(t + .14);
+      /* puff of air right after the pop */
       const src = c12actx.createBufferSource(); src.buffer = getNoise();
-      const bp = c12actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 600; bp.Q.value = .8;
+      const bp = c12actx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = .7;
+      bp.frequency.setValueAtTime(950, t);
+      bp.frequency.exponentialRampToValueAtTime(340, t + .34);
       const g = c12actx.createGain();
-      g.gain.setValueAtTime(.19, t); g.gain.exponentialRampToValueAtTime(.0001, t + .32);
-      src.connect(bp); bp.connect(g); g.connect(c12musicGain);
-      src.start(t); src.stop(t + .35);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(.5, t + .025);
+      g.gain.exponentialRampToValueAtTime(.0001, t + .38);
+      src.connect(bp); bp.connect(g); g.connect(c12actx.destination);
+      src.start(t); src.stop(t + .42);
     }catch(e){}
   }
 
@@ -3055,19 +3085,19 @@
 
   /* — flame drawing: blue base + white-gold core + warm halo, canvas 'lighter' — */
   function drawFlame(x, y, t, c, scale){
-    const sway = RM ? 0 : Math.sin(t * .0021 + c.ph) * .14 + Math.sin(t * .0053 + c.ph * 2.7) * .05;
-    const flick = RM ? 1 : .92 + .06 * Math.sin(t * .013 + c.ph * 3.1) + .04 * Math.sin(t * .029 + c.ph);
-    const h = 26 * fxScale * flick * scale, w = 11 * fxScale * scale;
+    const sway = RM ? 0 : Math.sin(t * .0017 + c.ph) * .09 + Math.sin(t * .0041 + c.ph * 2.7) * .03;
+    const flick = RM ? 1 : .96 + .03 * Math.sin(t * .009 + c.ph * 3.1) + .015 * Math.sin(t * .021 + c.ph);
+    const h = 20 * fxScale * flick * scale, w = 8 * fxScale * scale;
     const leanX = (sway + c.lean) * h * .55;
     const tipX = x + leanX, tipY = y - h;
     /* warm outer halo */
-    let g = fx.createRadialGradient(x, y - h * .42, 0, x, y - h * .42, h * 1.05);
-    g.addColorStop(0, 'rgba(255,176,84,.34)'); g.addColorStop(.6, 'rgba(255,140,60,.12)'); g.addColorStop(1, 'rgba(255,140,60,0)');
+    let g = fx.createRadialGradient(x, y - h * .42, 0, x, y - h * .42, h * .55);
+    g.addColorStop(0, 'rgba(255,190,100,.16)'); g.addColorStop(1, 'rgba(255,160,70,0)');
     fx.fillStyle = g;
-    fx.beginPath(); fx.ellipse(x, y - h * .42, h * .95, h * .8, 0, 0, 6.29); fx.fill();
+    fx.beginPath(); fx.ellipse(x, y - h * .42, h * .5, h * .45, 0, 0, 6.29); fx.fill();
     /* outer flame — warm orange teardrop */
     g = fx.createLinearGradient(x, y, tipX, tipY);
-    g.addColorStop(0, 'rgba(255,122,26,.95)'); g.addColorStop(.55, 'rgba(255,176,60,.85)'); g.addColorStop(1, 'rgba(255,214,120,.85)');
+    g.addColorStop(0, 'rgba(244,140,40,.92)'); g.addColorStop(.55, 'rgba(255,183,77,.88)'); g.addColorStop(1, 'rgba(255,224,150,.82)');
     fx.fillStyle = g;
     fx.beginPath();
     fx.moveTo(x - w * .5, y);
@@ -3076,7 +3106,7 @@
     fx.bezierCurveTo(x + w * .28, y + h * .06, x - w * .28, y + h * .06, x - w * .5, y);
     fx.fill();
     /* bright white-gold core */
-    const ch = h * .58, cw = w * .52;
+    const ch = h * .52, cw = w * .44;
     g = fx.createLinearGradient(x, y, tipX, tipY);
     g.addColorStop(0, 'rgba(255,246,214,.98)'); g.addColorStop(.6, 'rgba(255,214,130,.92)'); g.addColorStop(1, 'rgba(255,190,90,.75)');
     fx.fillStyle = g;
@@ -3087,8 +3117,8 @@
     fx.bezierCurveTo(x + cw * .26, y, x - cw * .26, y, x - cw * .5, y - h * .04);
     fx.fill();
     /* subtle blue base */
-    fx.fillStyle = 'rgba(120,170,255,.5)';
-    fx.beginPath(); fx.ellipse(x, y - h * .02, w * .2, h * .09, 0, 0, 6.29); fx.fill();
+    fx.fillStyle = 'rgba(120,170,255,.32)';
+    fx.beginPath(); fx.ellipse(x, y - h * .02, w * .16, h * .06, 0, 0, 6.29); fx.fill();
   }
 
   let dust1 = []; /* ch12: fine champagne-gold stardust drifting upward in Act 1 */
@@ -3135,9 +3165,9 @@
     CANDLES.forEach(function(c){
       let scale = 1, lean = c.lean;
       if (!c.lit){
-        const k = (now - c.blowT) / 160;
+        const k = (now - c.blowT) / 280;
         if (k >= 1){ return; }
-        scale = 1 - k; lean = c.lean * (1 - k);
+        scale = Math.max(0, 1 - k); lean = c.lean * (1 + k * .8);
       } else {
         c.lean *= .94; lean = c.lean;
       }
@@ -3150,7 +3180,7 @@
     /* candlelight cast on the frosting: bright while lit, dims per candle */
     const lit = litCount();
     const flick = RM ? 0 : .05 * Math.sin(t * .011) + .035 * Math.sin(t * .023 + 1.7);
-    castGlow.style.opacity = String(lit === 0 ? .06 : Math.max(.05, .2 + .48 * (lit / 5) + flick));
+    castGlow.style.opacity = String(lit === 0 ? .03 : Math.max(.03, .08 + .24 * (lit / 5) + flick * .5));
   }
 
   /* — input: tap a flame to blow it out / tap an unlit candle to relight; swipe across blows out — */
@@ -3453,7 +3483,7 @@
       cakeGliding: cakeWrap2.classList.contains('c12glide'),
       replayShown: replayBtn.classList.contains('c12show'),
       boomVol: BOOM_VOL, burstsPaused: burstsPaused,
-      bloomPlays: bloomPlays, shimmerPlays: shimmerPlays,
+      bloomPlays: bloomPlays, shimmerPlays: shimmerPlays, puffPlays: puffPlays,
       typeShown: document.getElementById('c12typeLines').classList.contains('c12show'),
       typeDust: typeDust.length, skyDust: skyDust.length, dust1: dust1.length,
       candles: CANDLES.length, hbText: document.querySelector('#c12typeLines .c12tl-hb').textContent,
