@@ -235,6 +235,9 @@
     setText("#c12letterLine", fields["cake.letterLine"]);
     setText("#c12turnHint", fields["cake.turnHint"]);
     setText("#c12replayBtn", fields["cake.replayLabel"]);
+    if(fields["cake.princessName"]) window.__cakePrincessName = fields["cake.princessName"];
+    if(fields["cake.finaleTitle"]) window.__cakeFinaleTitle = fields["cake.finaleTitle"];
+    setText(".c12tl-pr", fields["cake.princessName"]);
     setText("#page13 .l13chaphead", fields["letter.chapter"]);
     setText("#l13whisper", fields["letter.whisper"]);
     setText("#l13tapPrompt", fields["letter.sealText"]);

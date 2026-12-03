@@ -60,6 +60,8 @@ var PAGES=[
 {id:"cake",num:"PAGE 6",name:"Cake",sub:"Happy Birthday cake page.",fields:[
  F("cake.chapter","Chapter label","Chapter Six"),
  F("cake.title","Title","Happy Birthday"),
+ F("cake.finaleTitle","Finale big text","HAPPY BIRTHDAY"),
+ F("cake.princessName","Princess name (finale)","Princess"),
  F("cake.hint","Wish hint","Make a wish, then blow them out"),
  F("cake.flamesHint","Flames hint","TAP OR SWIPE THE FLAMES"),
  F("cake.letterLine","Line after candles","Now someone has written you real words — go and open your letter.","area"),
