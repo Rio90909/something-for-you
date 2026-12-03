@@ -90,7 +90,7 @@
 
   <section>
     <h2>Page 7 — Pictures Album</h2>
-    <p class="note">Birthday girl's photos only. Captions save in the draft now; photo files upload to Firebase Storage later.</p>
+    <p class="note">Birthday girl's photos only. Tap Photo file to upload pictures — Save everything stores them in Firebase Storage.</p>
     <label>Title</label><input type="text" data-field="album.title" value="Pictures of You">
     <label>Subtitle</label><input type="text" data-field="album.sub" value="Every picture Shaheer shares will bloom here">
     <div id="albumSlots"></div>
@@ -117,7 +117,9 @@
     <label>Prize greeting</label><textarea data-field="angela.prizeGreeting">Hello! I'm Angela — your special prize!</textarea>
     <label>Chat placeholder</label><input type="text" data-field="angela.placeholder" value="Talk to Angela…">
     <label>Wink message</label><textarea data-field="angela.wink">My wink video is being made — I'll wink for you very soon!</textarea>
-    <label>Voice file (optional upload later)</label><input type="file" accept="audio/*" data-file="angela.voiceFile">
+    <label>AI reply preview (see text before AI sends it)</label><textarea data-field="angela.aiPreview" placeholder="AI reply text will show here for checking"></textarea>
+    <label>Manual reply (send as Angela)</label><textarea data-field="angela.manualReply" placeholder="Write a reply to send manually"></textarea>
+    <label>Voice file (optional upload)</label><input type="file" accept="audio/*" data-file="angela.voiceFile">
   </section>
 </main>
 <div id="savebar" class="hidden"><button class="primary bigsave" id="bigSave" type="button">Save everything</button></div>

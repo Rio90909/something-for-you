@@ -98,8 +98,26 @@ async function firestore(){
   return { fsMod: fsMod, ref: ref };
 }
 fbSave.addEventListener("click", async function(){
-  try { var f = await firestore(); await f.fsMod.setDoc(f.ref, collect()); say("Saved to Firebase."); }
-  catch(e){ say("Firebase save failed: " + e.message); }
+  try {
+    say("Saving… uploading pictures/files to Firebase Storage.");
+    var data = collect();
+    var appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+    var stMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js");
+    var app = appMod.initializeApp(window.FIREBASE_CONFIG);
+    var storage = stMod.getStorage(app);
+    var inputs = document.querySelectorAll("[data-file]");
+    for (var k = 0; k < inputs.length; k++) {
+      var el = inputs[k];
+      if (el.files && el.files[0]) {
+        var path = "book/" + el.dataset.file.replace(/\./g,"_") + "-" + Date.now() + "-" + el.files[0].name;
+        var ref = stMod.ref(storage, path);
+        await stMod.uploadBytes(ref, el.files[0]);
+        data.files[el.dataset.file] = await stMod.getDownloadURL(ref);
+      }
+    }
+    var f = await firestore(); await f.fsMod.setDoc(f.ref, data);
+    say("Saved to Firebase. Pictures stored.");
+  } catch(e){ say("Firebase save failed: " + e.message); }
 });
 fbLoad.addEventListener("click", async function(){
   try {
